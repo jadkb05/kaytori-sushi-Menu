@@ -5,7 +5,12 @@
 export const DESKTOP_COVER_SRCSET =
   "/banner/kaytori-pc-1280.webp 1280w, /banner/kaytori-pc-1600.webp 1600w, /banner/kaytori-pc-2172.webp 2172w";
 
-export function DesktopCoverBanner() {
+/**
+ * `deferImage` : pendant le prérendu et l'hydratation, la bannière est aussi dans le HTML des mobiles,
+ * où le CSS la cache : chargement différé pour ne pas la télécharger. Sur PC, elle est préchargée par
+ * le <head> de menu/index.html.
+ */
+export function DesktopCoverBanner({ deferImage = false }: { deferImage?: boolean }) {
   return (
     <div className="aspect-[69/20] max-h-[40rem] w-full overflow-hidden bg-[#0f1815]">
       <img
@@ -16,6 +21,7 @@ export function DesktopCoverBanner() {
         height={724}
         alt="Nouveau : nos formules midi et soir — Kaytôri Sushi"
         fetchPriority="high"
+        loading={deferImage ? "lazy" : undefined}
         decoding="async"
         draggable={false}
         className="h-full w-full select-none object-cover object-center"

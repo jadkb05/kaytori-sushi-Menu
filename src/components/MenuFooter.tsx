@@ -1,5 +1,6 @@
 import { useCart } from "../cart/CartContext";
 import { SITE } from "../config/site";
+import { useCurrentYear } from "../lib/hydration";
 import { BrandLogo } from "./BrandLogo";
 
 /** Petit motif doré : deux filets et un losange. */
@@ -103,7 +104,7 @@ export function MenuFooter() {
         </div>
 
         <p className="mt-5 border-t border-white/[0.07] pt-4 text-center font-sans text-[0.75rem] tracking-wide text-white/40">
-          © {new Date().getFullYear()} {SITE.nameAccent} Sushi
+          © {useCurrentYear()} {SITE.nameAccent} Sushi
         </p>
       </div>
     </footer>

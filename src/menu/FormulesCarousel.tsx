@@ -6,8 +6,9 @@ import {
 } from "../data/formuleMidiAvailability";
 import { FORMULE_IMAGE_SIZE, FORMULE_IMAGE_SIZE_BY_ID } from "../data/formulesPromos";
 import type { YumloMenuItem } from "../data/yumloMenu";
-import { useFormuleMidiAvailable } from "../hooks/useFormuleMidiAvailable";
+import { useFormuleMidiState, type FormuleMidiState } from "../hooks/useFormuleMidiAvailable";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { useHydrated } from "../lib/hydration";
 import { mediaImageSrcSet } from "../lib/media";
 import { dishImage, formatPriceDH } from "./menuDisplay";
 import { dishAnchorId } from "./menuSearch";
@@ -29,13 +30,19 @@ const POSTER_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BA
  * True dès que la carte arrive à moins d'une largeur de rangée de la zone visible du carrousel.
  * `loading="lazy"` ne suffit pas : les navigateurs chargent aussi les cartes hors champ d'une rangée
  * horizontale tant qu'elle est proche de l'écran (≈ 1,1 Mo d'affiches dès l'ouverture du menu).
+ * `inPrerender` : affiche déjà demandée par le HTML prérendu (premières cartes du premier écran).
  * Une fois vraie, reste vraie. Sans IntersectionObserver : true immédiatement (comportement d'avant).
  */
-function useNearCarouselView(cardRef: RefObject<HTMLElement | null>, scrollerRef: RefObject<HTMLElement | null>): boolean {
-  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
+function useNearCarouselView(cardRef: RefObject<HTMLElement | null>, scrollerRef: RefObject<HTMLElement | null>, inPrerender: boolean): boolean {
+  const hydrated = useHydrated();
+  const [near, setNear] = useState(() => (hydrated ? typeof IntersectionObserver === "undefined" : inPrerender));
   useEffect(() => {
     const card = cardRef.current;
     if (near || !card) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setNear(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
@@ -76,16 +83,18 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
 function FormuleCard({
   item,
   highlighted,
-  midiAvailable,
+  midiState,
+  posterInPrerender,
   scrollerRef,
 }: {
   item: YumloMenuItem;
   highlighted: boolean;
-  midiAvailable: boolean;
+  midiState: FormuleMidiState;
+  posterInPrerender: boolean;
   scrollerRef: RefObject<HTMLUListElement | null>;
 }) {
   /** Même ajout au panier que les autres plats (Formule Duo 2 : fenêtre de choix du plat). */
-  const { handleAdd, removeOne, variantModal } = useDishAdd(item);
+  const { needsPicker, handleAdd, removeOne, variantModal } = useDishAdd(item);
   const { lines } = useCart();
   /** Lignes du produit, y compris celles avec un choix (`id:plat=…`). */
   const inCart = useMemo(
@@ -93,19 +102,26 @@ function FormuleCard({
     [lines, item.id],
   );
   const imageSize = FORMULE_IMAGE_SIZE_BY_ID[item.id] ?? FORMULE_IMAGE_SIZE;
-  const midiBlocked = isFormuleMidiOffer(item) && !midiAvailable;
+  const isMidi = isFormuleMidiOffer(item);
+  /** Heure inconnue (prérendu, hydratation) : les deux états sont rendus, le CSS affiche le bon (index.css). */
+  const midiUnknown = isMidi && midiState === "unknown";
+  const canOrder = !isMidi || midiState !== "closed";
+  const showBlocked = isMidi && midiState !== "open";
   const original = dishImage(item);
   /** Affiche allégée (même fichier redimensionné) ; erreur → fichier d'origine. */
   const [resizedFailed, setResizedFailed] = useState(false);
   const srcSet = resizedFailed ? null : mediaImageSrcSet(original, FORMULE_IMAGE_WIDTHS);
   const cardRef = useRef<HTMLLIElement>(null);
-  const showPoster = useNearCarouselView(cardRef, scrollerRef);
+  const showPoster = useNearCarouselView(cardRef, scrollerRef, posterInPrerender);
+  const hydrated = useHydrated();
+  const posterSizes = "(min-width: 1024px) 260px, (min-width: 768px) 46vw, (min-width: 480px) 46vw, 62vw";
+  const posterClass = "absolute inset-0 h-full w-full rounded-lg object-contain object-center md:rounded-[10px]";
 
   return (
     <li
       ref={cardRef}
       id={dishAnchorId(item.id)}
-      className="relative w-[64%] shrink-0 touch-manipulation min-[400px]:w-[60%] min-[480px]:w-[46%] md:w-[calc((100%-1rem)/2)] lg:w-auto"
+      className="relative w-[64%] shrink-0 scroll-mt-8 touch-manipulation min-[400px]:w-[60%] min-[480px]:w-[46%] md:w-[calc((100%-1rem)/2)] lg:w-auto"
     >
       <article
         className={`flex h-full flex-col gap-2 rounded-[1.2rem] bg-home-night p-1.5 text-kaytori-cream shadow-[0_14px_22px_-16px_rgba(0,36,27,0.8)] ring-1 transition-shadow duration-500 motion-reduce:transition-none md:gap-2.5 md:rounded-[1.4rem] md:p-2.5 ${
@@ -113,7 +129,8 @@ function FormuleCard({
         }`}
       >
         <div className="relative w-full shrink-0 rounded-xl bg-kaytori-gold/10 p-1 ring-1 ring-kaytori-gold/45 md:rounded-2xl md:p-1.5 lg:w-[17rem]">
-          <div className={`relative w-full ${FORMULE_FRAME_ASPECT}`}>
+          {/* Nom et prix sont écrits sur l'affiche : le titre de la carte est son texte alternatif. */}
+          <h3 className={`relative w-full ${FORMULE_FRAME_ASPECT}`}>
             <img
               src={showPoster ? original : POSTER_PLACEHOLDER}
               srcSet={showPoster ? (srcSet ?? undefined) : undefined}
@@ -123,13 +140,18 @@ function FormuleCard({
               height={imageSize.height}
               loading="lazy"
               decoding="async"
-              sizes="(min-width: 1024px) 260px, (min-width: 768px) 46vw, (min-width: 480px) 46vw, 62vw"
-              className="absolute inset-0 h-full w-full rounded-lg object-contain object-center md:rounded-[10px]"
+              sizes={posterSizes}
+              className={posterClass}
             />
-          </div>
-          {midiBlocked ? null : (
+            {!hydrated && !showPoster ? (
+              <noscript>
+                <img src={original} srcSet={srcSet ?? undefined} sizes={posterSizes} alt="" loading="lazy" className={posterClass} />
+              </noscript>
+            ) : null}
+          </h3>
+          {canOrder ? (
             /* « + » posé sur l'affiche, en bas au milieu ; dès que la formule est au panier, un « − » apparaît à côté. */
-            <div className="absolute inset-x-0 bottom-1 flex items-center justify-center gap-0.5 md:bottom-2">
+            <div className={`absolute inset-x-0 bottom-1 flex items-center justify-center gap-0.5 md:bottom-2${midiUnknown ? " midi-when-open" : ""}`}>
               {inCart > 0 ? (
                 <button
                   type="button"
@@ -144,7 +166,13 @@ function FormuleCard({
                   </span>
                 </button>
               ) : null}
-              <button type="button" onClick={handleAdd} aria-label={`Ajouter ${item.name} au panier`} className={roundBtn}>
+              <button
+                type="button"
+                onClick={handleAdd}
+                aria-haspopup={needsPicker ? "dialog" : undefined}
+                aria-label={`Ajouter ${item.name} au panier`}
+                className={roundBtn}
+              >
                 <span className={`${round} bg-[linear-gradient(135deg,#F9E39A_0%,#EBC447_55%,#D4A520_100%)] text-kaytori-greenMid`} aria-hidden>
                   <svg viewBox="0 0 20 20" className="h-[13px] w-[13px]">
                     <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
@@ -152,7 +180,7 @@ function FormuleCard({
                 </span>
               </button>
             </div>
-          )}
+          ) : null}
           {inCart > 0 ? (
             <span
               key={inCart}
@@ -164,13 +192,13 @@ function FormuleCard({
           ) : null}
         </div>
 
-        {midiBlocked ? (
+        {showBlocked ? (
           <button
             type="button"
             disabled
             aria-disabled="true"
             aria-label={`${item.name} : ${FORMULE_MIDI_UNAVAILABLE_LABEL}`}
-            className="mt-auto inline-flex min-h-[40px] w-full cursor-not-allowed items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#5a635e] px-3 font-sans text-[0.8rem] font-semibold text-white/75 shadow-none md:min-h-[42px] md:gap-2 md:px-4 md:text-[0.9rem]"
+            className={`mt-auto inline-flex min-h-[40px] w-full cursor-not-allowed items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#5a635e] px-3 font-sans text-[0.8rem] font-semibold text-white/75 shadow-none md:min-h-[42px] md:gap-2 md:px-4 md:text-[0.9rem]${midiUnknown ? " midi-when-closed" : ""}`}
           >
             {FORMULE_MIDI_UNAVAILABLE_LABEL}
           </button>
@@ -198,14 +226,17 @@ export function FormulesCarousel({
   items,
   label,
   highlightId,
+  prerenderPosters = 0,
 }: {
   items: readonly YumloMenuItem[];
   label: string;
   highlightId: string | null;
+  /** Nombre de premières affiches demandées dès le HTML prérendu (rangée du premier écran). */
+  prerenderPosters?: number;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const reducedMotion = usePrefersReducedMotion();
-  const midiAvailable = useFormuleMidiAvailable();
+  const midiState = useFormuleMidiState();
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
 
@@ -255,12 +286,13 @@ export function FormulesCarousel({
         ref={listRef}
         className="-mb-8 -mt-2 flex w-full list-none gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-8 pt-2 md:gap-4 lg:w-[calc(3*(17rem+1.25rem)+2rem+0.25rem)] lg:max-w-full [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {items.map((item) => (
+        {items.map((item, i) => (
           <FormuleCard
             key={item.id}
             item={item}
             highlighted={item.id === highlightId}
-            midiAvailable={midiAvailable}
+            midiState={midiState}
+            posterInPrerender={i < prerenderPosters}
             scrollerRef={listRef}
           />
         ))}

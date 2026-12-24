@@ -9,7 +9,7 @@ import {
   unavailableMidiCartLineIds,
 } from "../data/formuleMidiAvailability";
 import type { YumloMenuItem } from "../data/yumloMenu";
-import { useFormuleMidiAvailable } from "../hooks/useFormuleMidiAvailable";
+import { useFormuleMidiState } from "../hooks/useFormuleMidiAvailable";
 import { Seigaiha } from "../home/HomeDecor";
 import { useMenu } from "../menu/MenuProvider";
 import { dishImage, dishThumbs } from "../menu/menuDisplay";
@@ -124,10 +124,10 @@ export function OrderReview({ onClose }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const menu = useMenu();
   const dishById = useMemo(() => new Map(menu.items.map((it) => [it.id, it])), [menu]);
-  const midiAvailable = useFormuleMidiAvailable();
+  const midiState = useFormuleMidiState();
   const blockedMidiLineIds = useMemo(
     () => new Set(unavailableMidiCartLineIds(lines, dishById)),
-    [lines, dishById, midiAvailable],
+    [lines, dishById, midiState],
   );
   const hasBlockedMidi = blockedMidiLineIds.size > 0;
   const [midiBlockNotice, setMidiBlockNotice] = useState(false);

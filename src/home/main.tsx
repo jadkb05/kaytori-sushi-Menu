@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
 import "../index.css";
+import { mountPage } from "../lib/mountPage";
 import { HomePage } from "./HomePage";
 import { legacyMenuUrl } from "./legacyMenuHash";
 import { warmMenu } from "./warmMenu";
@@ -10,7 +10,7 @@ const menuUrl = legacyMenuUrl(window.location.hash);
 if (menuUrl) {
   window.location.replace(menuUrl);
 } else {
-  createRoot(document.getElementById("root")!).render(
+  mountPage(
     <StrictMode>
       <HomePage />
     </StrictMode>,

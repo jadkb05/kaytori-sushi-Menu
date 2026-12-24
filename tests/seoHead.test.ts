@@ -76,7 +76,7 @@ describe("<head> du menu (/menu) : title, description, canonical", () => {
     expect(menu.meta("name", "twitter:image")).toBe(OG_IMAGE);
   });
 
-  it("le Restaurant n'est déclaré qu'une fois, sur la page d'accueil (pas de JSON-LD sur /menu)", () => {
+  it("le Restaurant n'est déclaré qu'une fois, sur la page d'accueil (le JSON-LD du menu est ajouté au build, cf. menuJsonLd.test.ts)", () => {
     expect(menuHtml).not.toContain("application/ld+json");
   });
 });
@@ -176,6 +176,7 @@ describe("JSON-LD (HTML initial)", () => {
     expect(r.name).toBe("KAYTÔRI SUSHI");
     expect(r.url).toBe(SITE_URL);
     expect(r.menu).toBe(MENU_URL);
+    expect(r.hasMenu).toEqual({ "@id": `${MENU_URL}#menu` });
     expect(r.image).toBe(HOME_OG_IMAGE);
     expect(r.telephone).toBe("+212520026824");
     expect(r.servesCuisine).toEqual(["Sushi", "Japonaise", "Thaïlandaise", "Asiatique"]);

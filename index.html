@@ -63,6 +63,7 @@
             "hasMap": "https://maps.app.goo.gl/HPD8cTM8YA4h7HZP8",
             "servesCuisine": ["Sushi", "Japonaise", "Thaïlandaise", "Asiatique"],
             "menu": "https://www.kaytori.com/menu",
+            "hasMenu": { "@id": "https://www.kaytori.com/menu#menu" },
             "sameAs": ["https://www.instagram.com/kaytorisushi/"],
             "openingHoursSpecification": [
               {
@@ -118,6 +119,7 @@
     />
   </head>
   <body class="antialiased bg-home-washi text-home-ink">
+    <!-- Rempli au build par scripts/prerender.mjs (vraie page, puis hydratée par React). -->
     <div id="root"></div>
     <script type="module" src="/src/home/main.tsx"></script>
   </body>

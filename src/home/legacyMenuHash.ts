@@ -5,7 +5,7 @@
  */
 import { MENU_PATH } from "./homeContent";
 
-const MENU_HASH = /^(?:formules-solo-duo-family|formules-midi|promos|menu-cat-[a-z0-9-]+)$/;
+export const MENU_HASH = /^(?:formules-solo-duo-family|formules-midi|promos|menu-cat-[a-z0-9-]+)$/;
 
 /** URL du menu à ouvrir pour ce hash, ou null si le hash ne vise pas une section du menu. */
 export function legacyMenuUrl(hash: string): string | null {

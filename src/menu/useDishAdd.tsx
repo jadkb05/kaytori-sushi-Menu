@@ -371,5 +371,5 @@ export function useDishAdd(item: YumloMenuItem) {
         )
       : null;
 
-  return { hasVariants, pickerOpen, selectedInModal, openPicker, handleAdd, removeOne, variantModal };
+  return { hasVariants, needsPicker, pickerOpen, selectedInModal, openPicker, handleAdd, removeOne, variantModal };
 }

@@ -1,49 +1,38 @@
 /**
- * Squelette statique de menu/index.html (page /menu) : visible avant l'exécution de JavaScript (pas de page vide),
- * en-tête identique à celui du menu (aucun saut quand React prend le relais), pas de second H1.
+ * /menu avant l'exécution de JavaScript. Le squelette « Chargement du menu… » a été remplacé par le
+ * vrai menu prérendu : jamais de page vide, et aucun saut quand React prend le relais.
  */
 import { readFileSync } from "node:fs";
-import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { CartProvider } from "../src/cart/CartContext";
+import { describe, expect, it, vi } from "vitest";
 import { SITE } from "../src/config/site";
-import { MenuProvider } from "../src/menu/MenuProvider";
-import { MenuPage } from "../src/pages/MenuPage";
+import { renderPages } from "../src/entry-server";
 
-const html = readFileSync(new URL("../menu/index.html", import.meta.url), "utf8");
-const root = html.slice(html.indexOf('<div id="root">'), html.indexOf('<script type="module"'));
-const shell = root.replace(/<!--[\s\S]*?-->/g, "");
-const page = renderToStaticMarkup(
-  <MenuProvider>
-    <CartProvider>
-      <MenuPage />
-    </CartProvider>
-  </MenuProvider>,
-);
-const classOf = (markup: string, re: RegExp) => markup.match(re)?.[1];
+const template = readFileSync(new URL("../menu/index.html", import.meta.url), "utf8");
+const prerendered = renderPages().find((p) => p.file === "menu/index.html")!.html;
 
-describe("squelette de chargement (menu/index.html)", () => {
-  it("#root n'est pas vide : en-tête Kaytôri et message de chargement, sans H1", () => {
-    expect(shell).toContain("data-app-shell");
-    expect(shell).toContain("Chargement du menu…");
-    expect(shell).toContain(`${SITE.nameAccent} Sushi`);
-    expect(shell).not.toMatch(/<h1/i);
-    expect(shell).toContain('role="status"');
+describe("premier affichage de /menu (HTML prérendu)", () => {
+  it("#root reçoit le vrai menu : en-tête Kaytôri, un seul H1, plus de message de chargement", () => {
+    expect(template.split('<div id="root"></div>')).toHaveLength(2);
+    expect(prerendered).toContain(`${SITE.nameAccent}<!-- --> Sushi</h1>`);
+    expect(prerendered.match(/<h1/g)).toHaveLength(1);
+    expect(template + prerendered).not.toContain("Chargement du menu");
   });
 
-  it("logo et téléphone = ceux du menu (bouton Appeler utilisable sans JavaScript)", () => {
-    expect(shell).toContain(`src="${SITE.logoUrl}"`);
-    expect(shell).toContain(`href="tel:+${SITE.callE164}"`);
-    expect(shell).toContain(`aria-label="Appeler ${SITE.callDisplay}"`);
+  it("logo et bouton Appeler utilisables sans JavaScript", () => {
+    expect(prerendered).toContain(`src="${SITE.logoUrl}"`);
+    expect(prerendered).toContain(`href="tel:+${SITE.callE164}"`);
+    expect(prerendered).toContain(`aria-label="Appeler ${SITE.callDisplay}"`);
   });
 
-  it("mêmes classes que l'en-tête de MenuPage (fond, hauteur, titre, sous-titre, filet doré)", () => {
-    expect(classOf(shell, /<div data-app-shell class="([^"]+)"/)).toBe("min-h-dvh bg-kaytori-page");
-    expect(page).toContain('<div class="min-h-dvh bg-kaytori-page">');
-    expect(classOf(shell, /<div class="(sticky top-0 z-30 [^"]+)"/)).toBe(classOf(page, /<header class="([^"]+)"/));
-    expect(classOf(shell, /<div class="(mx-auto flex h-14 [^"]+)"/)).toBe(classOf(page, /<header [^>]*><div class="([^"]+)"/));
-    expect(classOf(shell, /<p class="(truncate font-display[^"]+)"/)).toBe(classOf(page, /<h1 class="([^"]+)"/));
-    expect(classOf(shell, /<p class="(mt-1\.5 whitespace-nowrap[^"]+)"/)).toBe(classOf(page, /<h1 [^>]*>[^<]*<\/h1><p class="([^"]+)"/));
-    expect(shell).toContain("bg-gradient-to-r from-transparent via-kaytori-gold/55 to-transparent");
+  it("HTML indépendant de l'heure du build : même premier rendu à midi, le soir et le week-end", () => {
+    vi.useFakeTimers();
+    try {
+      for (const at of ["2026-10-26T12:00:00Z", "2026-10-26T22:00:00Z", "2026-10-31T12:00:00Z"]) {
+        vi.setSystemTime(new Date(at));
+        expect(renderPages().find((p) => p.file === "menu/index.html")!.html === prerendered, at).toBe(true);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

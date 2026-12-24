@@ -1,31 +1,12 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./index.css";
+import { mountPage } from "./lib/mountPage";
 
-/**
- * Menu public : chaque chargement, y compris « Actualiser », repart comme une première visite —
- * haut de page et zoom normal. Sans cela, Safari (iOS) et le navigateur intégré d'Instagram
- * restaurent la position et le zoom précédents.
- */
-function startLikeFirstVisit() {
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  window.scrollTo(0, 0);
-  // Zoom ramené à 1 : maximum-scale=1 le temps du chargement, puis réglage d'origine rétabli
-  // (le zoom au pincement reste ensuite possible).
-  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-  if (!viewport) return;
-  const original = viewport.content;
-  viewport.content = `${original}, maximum-scale=1`;
-  window.setTimeout(() => {
-    viewport.content = original;
-  }, 500);
-}
-
-startLikeFirstVisit();
-
-createRoot(document.getElementById("root")!).render(
+// « Chaque chargement repart comme une première visite » : script en tête de menu/index.html, exécuté
+// avant l'affichage pour ne jamais ramener en haut un client qui fait déjà défiler le menu prérendu.
+mountPage(
   <StrictMode>
     <App />
-  </StrictMode>
+  </StrictMode>,
 );

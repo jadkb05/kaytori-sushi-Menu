@@ -30,6 +30,20 @@ function renderCarousel(items: readonly YumloMenuItem[]) {
   );
 }
 
+/**
+ * Rendu après l'hydratation (page active) : renderToStaticMarkup utiliserait sinon les valeurs du
+ * prérendu (heure inconnue). L'horaire reste calculé par la vraie règle, sur l'horloge du test.
+ * Le HTML prérendu lui-même est vérifié dans prerender.test.tsx.
+ */
+vi.mock("../src/lib/hydration", async (original) => ({
+  ...(await original<typeof import("../src/lib/hydration")>()),
+  useHydrated: () => true,
+}));
+vi.mock("../src/hooks/useFormuleMidiAvailable", async () => {
+  const { isFormuleMidiAvailableAt } = await import("../src/data/formuleMidiAvailability");
+  return { useFormuleMidiState: () => (isFormuleMidiAvailableAt() ? "open" : "closed") };
+});
+
 describe("FormulesCarousel : cadre unique", () => {
   it("expose le même ratio de cadre que Solo/Duo/Family pour Duo, Midi et Promo", () => {
     expect(FORMULE_CARD_FRAME).toEqual({ width: 909, height: 1024 });
@@ -42,7 +56,7 @@ describe("FormulesCarousel : cadre unique", () => {
 
   it("conserve le bouton d'ajout et le carrousel horizontal", () => {
     const html = renderCarousel([duo, midi]);
-    expect(html).toContain("Ajouter au panier");
+    expect(html).toContain('aria-label="Ajouter Formule Duo au panier"');
     expect(html).toContain('aria-roledescription="carrousel"');
     expect(html).toContain("overflow-x-auto");
   });
@@ -53,7 +67,7 @@ describe("FormulesCarousel : cadre unique", () => {
     vi.setSystemTime(casablancaLocalToUtc(2026, 10, 26, 17, 0));
     try {
       const html = renderCarousel([midi]);
-      expect(html).toContain("Ajouter au panier");
+      expect(html).toContain('aria-label="Ajouter Formule Midi au panier"');
       expect(html).not.toContain('aria-disabled="true"');
     } finally {
       vi.useRealTimers();
@@ -68,7 +82,8 @@ describe("FormulesCarousel : cadre unique", () => {
     try {
       const html = renderCarousel([duo, midi]);
       expect(html).toContain("Disponible de 11h30 à 17h");
-      expect(html).toContain("Ajouter au panier"); // Duo reste commandable
+      expect(html).toContain('aria-label="Ajouter Formule Duo au panier"'); // Duo reste commandable
+      expect(html).not.toContain('aria-label="Ajouter Formule Midi au panier"');
       expect(html).toMatch(/aria-disabled="true"/);
     } finally {
       vi.useRealTimers();

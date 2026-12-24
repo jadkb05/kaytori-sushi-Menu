@@ -13,8 +13,8 @@ export const FORMULE_MIDI_TIME_ZONE = "Africa/Casablanca";
 const MIDI_START = { hour: 11, minute: 30 };
 /** Fin du créneau (incluse), heure murale Casablanca. */
 const MIDI_END = { hour: 17, minute: 0 };
-const MIDI_START_MINUTES = MIDI_START.hour * 60 + MIDI_START.minute;
-const MIDI_END_MINUTES = MIDI_END.hour * 60 + MIDI_END.minute;
+export const MIDI_START_MINUTES = MIDI_START.hour * 60 + MIDI_START.minute;
+export const MIDI_END_MINUTES = MIDI_END.hour * 60 + MIDI_END.minute;
 
 /** Libellé du bouton désactivé hors créneau (carte formule). */
 export const FORMULE_MIDI_UNAVAILABLE_LABEL = "Disponible de 11h30 à 17h";

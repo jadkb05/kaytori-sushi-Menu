@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { BrandLogo } from "../components/BrandLogo";
 import { SITE, whatsappHref } from "../config/site";
+import { useCurrentYear } from "../lib/hydration";
+import { isPrerendered } from "../lib/mountPage";
 import { HomeHeader, OrderLink } from "./HomeHeader";
 import { ArrowIcon, ChefHatIcon, Eyebrow, LeafIcon, ScooterIcon, SeigaihaLines, WaveDivider } from "./HomeDecor";
 import { FEATURED_DISHES, HERO_MOBILE_PHOTO, HERO_PHOTO, HERO_TITLE_IMAGE, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, STORY_PHOTOS, dishMenuHref, type FeaturedDish } from "./homeContent";
@@ -435,7 +437,7 @@ function HomeFooter() {
         </nav>
       </div>
       <p className="mx-auto mt-4 max-w-[90rem] border-t border-white/10 px-5 pt-4 text-center text-[0.82rem] text-white/50 sm:px-8 lg:px-12">
-        © {new Date().getFullYear()} {SITE.nameAccent} Sushi, Casablanca
+        © {useCurrentYear()} {SITE.nameAccent} Sushi, Casablanca
       </p>
     </footer>
   );
@@ -443,8 +445,10 @@ function HomeFooter() {
 
 /** Page d'accueil du restaurant (/). Toute commande passe par le menu digital (/menu). */
 export function HomePage() {
-  // Lien direct vers une section (/#infos…) : la page est rendue après le défilement natif du navigateur.
+  // Lien direct vers une section (/#infos…) : le navigateur s'en charge si la page est prérendue ;
+  // sinon (développement) elle est rendue après son défilement natif.
   useEffect(() => {
+    if (isPrerendered()) return;
     const id = decodeURIComponent(window.location.hash.slice(1));
     if (id) document.getElementById(id)?.scrollIntoView();
   }, []);

@@ -27,27 +27,37 @@ const IMG =
 function CoverImage({
   slide,
   priority,
+  defer,
   onSettled,
 }: {
   slide: CoverSlide;
   priority: boolean;
+  /** Prérendu / hydratation : carrousel caché par le CSS sur PC, aucune photo ne doit y être demandée. */
+  defer: boolean;
   /** Image affichable (chargée) ou définitivement en échec : le défilement automatique peut y aller. */
   onSettled: (id: string) => void;
 }) {
   /** Version allégée en erreur → fichier d'origine. */
   const [resizedFailed, setResizedFailed] = useState(false);
   const srcSet = resizedFailed ? undefined : coverSlideSrcSet(slide);
+  const imgRef = useRef<HTMLImageElement>(null);
+  // Photo du HTML prérendu déjà chargée avant l'hydratation : son événement « load » est passé.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) onSettled(slide.id);
+  }, [onSettled, slide.id]);
   return (
     <img
+      ref={imgRef}
       src={slide.imageUrl}
       srcSet={srcSet}
       sizes="100vw"
       width={1280}
       height={640}
-      alt=""
+      alt={slide.productName ?? ""}
       draggable={false}
       fetchPriority={priority ? "high" : "auto"}
-      loading={priority ? "eager" : "lazy"}
+      loading={priority && !defer ? "eager" : "lazy"}
       decoding="async"
       onLoad={() => onSettled(slide.id)}
       onError={() => (srcSet ? setResizedFailed(true) : onSettled(slide.id))}
@@ -68,7 +78,7 @@ function initialSlides(): CoverSlide[] {
  * (doigt / souris), reprise après interaction ; navigation manuelle toujours en boucle. Photos d'origine (object-cover, sans filtre).
  * « + » or en bas à droite quand la photo est liée à une formule (nom + prix catalogue).
  */
-export function CoverCarousel() {
+export function CoverCarousel({ deferImages = false }: { deferImages?: boolean }) {
   const { addItem, lines } = useCart();
   const reducedMotion = usePrefersReducedMotion();
   const [slides, setSlides] = useState<CoverSlide[]>(initialSlides);
@@ -256,6 +266,7 @@ export function CoverCarousel() {
             <CoverImage
               slide={slide}
               priority={i === 0 || i === index || i === (index + 1) % n}
+              defer={deferImages}
               onSettled={markSettled}
             />
           </div>
@@ -266,6 +277,7 @@ export function CoverCarousel() {
         <button
           type="button"
           className="absolute bottom-0.5 right-0.5 z-20 grid h-[38px] w-[38px] place-items-center rounded-full border-2 border-kaytori-black bg-kaytori-gold/[0.88] text-[1.45rem] font-normal leading-none text-kaytori-black shadow-[0_6px_18px_-6px_rgba(0,0,0,0.7)] transition-[filter,transform] active:brightness-95 active:scale-95 md:h-10 md:w-10 md:text-[1.55rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kaytori-goldLight focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f1815]"
+          aria-haspopup={needsChoice ? "dialog" : undefined}
           aria-label={`Ajouter ${current.productName} au panier`}
           onPointerDown={(e) => {
             e.stopPropagation();

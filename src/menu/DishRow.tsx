@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "../cart/CartContext";
+import { useHydrated } from "../lib/hydration";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { dishImage, dishThumbs, formatPriceDH, getDisplayProductName, lowestPriceMAD } from "./menuDisplay";
 import { dishAnchorId } from "./menuSearch";
@@ -12,6 +13,7 @@ const TAG =
 
 function DishDescription({ text }: { text: string }) {
   const fullRef = useRef<HTMLParagraphElement>(null);
+  const hydrated = useHydrated();
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
 
@@ -29,17 +31,20 @@ function DishDescription({ text }: { text: string }) {
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [text]);
+  }, [text, hydrated]);
 
   return (
     <div className="relative mt-0.5">
-      <p
-        ref={fullRef}
-        aria-hidden
-        className="pointer-events-none invisible absolute inset-x-0 top-0 font-sans text-[0.76rem] leading-snug"
-      >
-        {text}
-      </p>
+      {/* Copie invisible, pour mesurer la hauteur du texte : dans le navigateur seulement, pas dans le HTML livré. */}
+      {hydrated ? (
+        <p
+          ref={fullRef}
+          aria-hidden
+          className="pointer-events-none invisible absolute inset-x-0 top-0 font-sans text-[0.76rem] leading-snug"
+        >
+          {text}
+        </p>
+      ) : null}
       <p
         className={`font-sans text-[0.76rem] leading-snug text-[#6b6a5f] ${expanded ? "" : "line-clamp-2"}`}
       >
@@ -81,7 +86,17 @@ function keepQuantityTogether(name: string): string {
  * Carte plat compacte pour /menu — vignette, nom, description, prix, bouton +.
  * `highlighted` : brève mise en évidence quand la recherche mène à ce plat.
  */
-export function DishRow({ item, highlighted = false }: { item: YumloMenuItem; highlighted?: boolean }) {
+export function DishRow({
+  item,
+  highlighted = false,
+  headingLevel: Heading = "h3",
+}: {
+  item: YumloMenuItem;
+  highlighted?: boolean;
+  /** h4 quand le plat est rangé sous un intertitre (h3) de sa catégorie. */
+  headingLevel?: "h3" | "h4";
+}) {
+  const hydrated = useHydrated();
   const { hasVariants, pickerOpen, openPicker, handleAdd, removeOne, variantModal } = useDishAdd(item);
   const { lines } = useCart();
   /** Nom affiché sous le titre de catégorie (le panier garde le nom complet). */
@@ -110,7 +125,7 @@ export function DishRow({ item, highlighted = false }: { item: YumloMenuItem; hi
         srcSet={useThumb ? thumbs.srcSet : undefined}
         sizes={useThumb ? "(min-width: 768px) 112px, (min-width: 375px) 96px, 84px" : undefined}
         onError={useThumb ? () => setThumbFailed(true) : undefined}
-        alt=""
+        alt={item.name}
         width={104}
         height={104}
         loading="lazy"
@@ -148,9 +163,9 @@ export function DishRow({ item, highlighted = false }: { item: YumloMenuItem; hi
   );
 
   const title = (
-    <h3 className="font-display text-[1rem] font-bold leading-[1.22] tracking-[-0.01em] text-kaytori-black [overflow-wrap:anywhere] [text-wrap:balance] md:text-[1.06rem]">
+    <Heading className="font-display text-[1rem] font-bold leading-[1.22] tracking-[-0.01em] text-kaytori-black [overflow-wrap:anywhere] [text-wrap:balance] md:text-[1.06rem]">
       {keepQuantityTogether(displayName)}
-    </h3>
+    </Heading>
   );
 
   const body = (
@@ -178,6 +193,14 @@ export function DishRow({ item, highlighted = false }: { item: YumloMenuItem; hi
             {tagDescription ? <span className={TAG}>{item.description.trim()}</span> : null}
             {hasVariants ? <span className={TAG}>{item.variants?.length} choix</span> : null}
           </p>
+        ) : null}
+        {/* Sans JavaScript, la fenêtre de choix ne s'ouvre pas : mêmes options et prix, en texte. */}
+        {!hydrated && hasVariants ? (
+          <noscript>
+            <p className="mt-1.5 font-sans text-[0.72rem] text-kaytori-muted">
+              {item.variants?.map((v) => `${v.label} ${formatPriceDH(v.priceMAD)} DH`).join(" · ")}
+            </p>
+          </noscript>
         ) : null}
       </div>
     </div>
@@ -220,7 +243,7 @@ export function DishRow({ item, highlighted = false }: { item: YumloMenuItem; hi
     "group/btn grid place-items-center rounded-full p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-kaytori-green/50";
 
   return (
-    <li id={dishAnchorId(item.id)} className="touch-manipulation">
+    <li id={dishAnchorId(item.id)} className="scroll-mt-8 touch-manipulation">
       <article
         className={`relative isolate flex items-stretch overflow-hidden rounded-[1.25rem] bg-kaytori-ivory shadow-dish transition-[box-shadow] duration-500 motion-reduce:transition-none ${
           highlighted ? "ring-2 ring-kaytori-gold/80" : ""
@@ -247,6 +270,7 @@ export function DishRow({ item, highlighted = false }: { item: YumloMenuItem; hi
             <button
               type="button"
               onClick={handleAdd}
+              aria-haspopup={hasVariants ? "dialog" : undefined}
               className={btnClass}
               aria-label={hasVariants ? `Choisir une option pour ${displayName}` : `Ajouter ${displayName} au panier`}
             >

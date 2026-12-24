@@ -5,13 +5,28 @@ menu → catégories → produit → variante éventuelle → panier → command
 
 Stack : Vite 5, React 19, TypeScript, Tailwind CSS. Site statique, aucun backend, aucune variable d'environnement.
 
-Deux pages HTML (build multi-pages Vite) :
+Pages HTML (build multi-pages Vite) :
 
 - `/` (`index.html` → `src/home/main.tsx`) : page d'accueil du restaurant. Tous ses boutons
   « Commander » mènent au menu. Les anciens liens `/#formules-midi`, `/#promos`,
   `/#formules-solo-duo-family` et `/#menu-cat-…` sont redirigés vers `/menu#…`.
 - `/menu` (`menu/index.html` → `src/main.tsx`) : menu digital, panier et commande WhatsApp
   (réécriture dans `vercel.json`, reproduite en dev / preview par `vite.config.ts`).
+- `404.html` : page statique servie par Vercel, avec le statut 404, pour toute URL inconnue.
+
+## Prérendu
+
+`npm run build` enchaîne : types, build client, build SSR de `src/entry-server.tsx` (dans `dist-ssr/`,
+temporaire), puis `scripts/prerender.mjs`, qui insère dans `dist/index.html` et `dist/menu/index.html` le
+HTML rendu par les mêmes composants React et le même `src/data/menu.json`. Le contenu est donc lisible
+sans JavaScript ; React l'hydrate ensuite (`src/lib/mountPage.ts`). Le build échoue si un plat manque.
+
+Règle à respecter : le premier rendu ne doit pas dépendre du navigateur ni de l'heure (`window`, `Date`,
+`matchMedia`…). Utiliser les hooks de `src/lib/hydration.ts`, sinon React signale une erreur d'hydratation
+(détectée par `npm run test:browser`). `npm run dev` n'est pas prérendu.
+
+Avant l'arrivée de React, les boutons sont déjà visibles : un petit script du `<head>` garde les clics, et
+`src/lib/earlyClicks.ts` les rejoue une seule fois par plat après l'hydratation.
 
 ## Commandes
 
@@ -20,6 +35,9 @@ npm install
 npm run dev      # développement
 npm run build    # build de production (dist/)
 npm run preview  # servir le build localement
+npm test         # tests unitaires
+npm run test:browser              # contrôle de dist/ dans Chrome (après un build)
+node scripts/serve-dist.mjs 4173  # servir dist/ avec les règles de vercel.json (redirections, 404)
 ```
 
 ## Où se trouvent les choses
@@ -29,6 +47,8 @@ npm run preview  # servir le build localement
 | `src/data/menu.json` | **Source de vérité du menu** : lignes de production (catégories, produits, variantes, sections formules, couvertures, réglage de défilement), exportées de l'ancienne base Supabase le 2026-11-02 |
 | `src/data/productionMenu.ts` | `menu.json` → menu affiché (mêmes fonctions qu'avant : `rowsToMenu`, `publishedFormules`, `replaceFormules`) |
 | `public/media/` | Photos de production (originaux à l'identique, nom = empreinte SHA-256) et versions allégées `-<largeur>.webp` |
+| `src/entry-server.tsx`, `src/prerender/` | Prérendu : pages rendues au build et scripts en ligne du `<head>` |
+| `src/seo/menuJsonLd.ts` | Données structurées de `/menu`, calculées depuis le menu affiché |
 | `src/home/` | Page d'accueil (/) ; photos et plats mis en avant centralisés dans `homeContent.ts` |
 | `public/accueil/` | Photos de l'accueil fournies par le restaurant (originaux + dérivés WebP) ; `salle-kaytori.jpg` = source de l'image de partage `public/og/kaytori-sushi-salle-1200x630.jpg` |
 | `src/data/yumloMenu.ts` | Menu de référence historique (mai 2026), **plus affiché** : tests et repli de catégorie WhatsApp |
@@ -53,7 +73,8 @@ Sans vignette, la carte affiche automatiquement la photo d'origine.
 ## Modifier le menu (sans administration)
 
 L'administration `/admin` et Supabase ne sont plus utilisés. Pour changer un prix, un nom, l'ordre
-ou masquer un plat : modifier `src/data/menu.json` (`is_active: false` masque), puis `npm test` et redéployer.
+ou masquer un plat : modifier `src/data/menu.json` (`is_active: false` masque), mettre à jour `lastmod` de `/menu` dans
+`public/sitemap.xml`, puis `npm test` et redéployer.
 Pour une nouvelle photo : la placer dans `public/media/…` sous le nom `<32 premiers hex du SHA-256>.<ext>`,
 générer ses versions allégées (mêmes règles que `scripts/build-static-menu.py`) et référencer
 `/media/…` dans `image_url`.
@@ -69,4 +90,4 @@ VITE_SUPABASE_URL=… VITE_SUPABASE_ANON_KEY=… npm run menu:parity   # 0 écar
 
 ## Déploiement (Vercel)
 
-Preset Vite, commande `npm run build`, dossier `dist`. `/` ouvre le menu ; `vercel.json` sert aussi `/menu`.
+Preset Vite, commande `npm run build`, dossier `dist`. `/` ouvre la page d'accueil ; `vercel.json` sert le menu sur `/menu`.

@@ -2,7 +2,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 /**
- * Deux pages HTML : `/` (page d'accueil du restaurant) et `/menu` (menu digital).
+ * Pages HTML : `/` (page d'accueil du restaurant), `/menu` (menu digital) et 404.html (URL inconnue).
  * En dev et en preview, même réécriture que vercel.json : /menu sert menu/index.html
  * (sinon Vite servirait l'accueil pour ce chemin).
  */
@@ -58,13 +58,20 @@ function warmMenuFromHome(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [menuHtmlRewrites(), warmMenuFromHome(), react()],
+  define: {
+    /** Année du copyright dans le HTML prérendu ; remplacée par celle de l'appareil après l'hydratation. */
+    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+  },
   build: {
+    // Build SSR (src/entry-server.tsx) : code du prérendu seulement, sans recopier public/.
+    copyPublicDir: !isSsrBuild,
     rollupOptions: {
       input: {
         home: "index.html",
         menu: "menu/index.html",
+        notFound: "404.html",
       },
     },
   },
@@ -72,4 +79,4 @@ export default defineConfig({
     // Tunnels Cloudflare quick (`*.trycloudflare.com`) pour validation client.
     allowedHosts: [".trycloudflare.com"],
   },
-});
+}));

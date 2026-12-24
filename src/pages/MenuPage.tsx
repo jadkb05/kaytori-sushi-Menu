@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrandLogo } from "../components/BrandLogo";
 import { CartAnnouncer } from "../cart/CartAnnouncer";
 import { CartBar } from "../components/CartBar";
@@ -37,13 +37,129 @@ function toSections(menu: MenuSnapshot) {
     .filter((s) => s.items.length > 0);
 }
 
+/** Sections et leurs groupes affichés (intertitres du menu). */
+function withGroups(menu: MenuSnapshot, sections: ReturnType<typeof toSections>) {
+  return sections.map((s) => ({
+    ...s,
+    groups: groupItemsForMenuTab(s.category, [...s.items], menuCategoryDisplayMode(menu, s.category), menuCategoryPcsHeadings(menu, s.category)),
+  }));
+}
+
+/**
+ * Bannière fixe sur PC / tablette, carrousel sur mobile. Largeur inconnue au prérendu (null) : les deux
+ * sont dans le HTML et le CSS affiche la bonne (md: = DESKTOP_COVER_QUERY). Après l'hydratation, seule
+ * la couverture utile reste montée.
+ */
+function MenuCover() {
+  const isDesktopCover = useIsDesktopCover();
+  return (
+    <>
+      {isDesktopCover !== true ? (
+        <div key="cover-mobile" className="md:hidden">
+          <CoverCarousel deferImages={isDesktopCover === null} />
+        </div>
+      ) : null}
+      {isDesktopCover !== false ? (
+        <div key="cover-desktop" className="hidden md:block">
+          <DesktopCoverBanner deferImage={isDesktopCover === null} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Sections du menu. Composant mémoïsé : l'onglet actif change sans re-rendre les plats, et le menu
+ * prérendu s'hydrate section par section (Suspense), le haut de page d'abord.
+ */
+const MenuSections = memo(function MenuSections({
+  menu,
+  sections,
+  highlightId,
+}: {
+  menu: MenuSnapshot;
+  sections: ReturnType<typeof withGroups>;
+  highlightId: string | null;
+}) {
+  return (
+    <>
+      {sections.map(({ category, items, groups }, sectionIndex) => {
+        const sectionSubtitle = formuleSectionSubtitle(menu.formuleSectionDescriptions, category);
+        return (
+        <Suspense key={category} fallback={null}>
+        <section
+          id={categoryAnchorId(category)}
+          // Onglet touché avant React : le navigateur défile seul, titre sous les barres fixes.
+          className="scroll-mt-8"
+          aria-labelledby={`heading-${categoryAnchorId(category)}`}
+        >
+          <h2
+            id={`heading-${categoryAnchorId(category)}`}
+            className="mb-3 border-b-2 border-kaytori-gold/40 pb-2 font-display text-[1.25rem] font-bold leading-tight tracking-tight text-kaytori-black sm:text-[1.45rem]"
+          >
+            <span className="flex items-baseline gap-2">
+              <span className="min-w-0">{categoryDisplayTitle(category)}</span>
+              <span className="ml-auto shrink-0 whitespace-nowrap font-sans text-[0.68rem] font-medium uppercase tracking-[0.14em] text-kaytori-muted">
+                {items.length} plat{items.length !== 1 ? "s" : ""}
+              </span>
+            </span>
+            {sectionSubtitle ? (
+              <span className="mt-1 block font-sans text-[0.68rem] font-medium normal-case tracking-[0.04em] text-kaytori-muted">
+                {sectionSubtitle}
+              </span>
+            ) : null}
+          </h2>
+          {items.length > 0 && items.every(isFormuleMidiOffer) ? (
+            <p className="-mt-1.5 mb-3 flex items-center gap-1.5 font-sans text-[0.72rem] font-medium text-kaytori-green sm:text-[0.78rem]">
+              <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-kaytori-gold" aria-hidden />
+              {FORMULE_MIDI_SCHEDULE_HINT}
+            </p>
+          ) : null}
+          {/* Formules (3 sections) : mêmes grandes cartes en rangée ; le reste en grille. */}
+          {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
+            <FormulesCarousel
+              items={items}
+              label={category}
+              highlightId={highlightId}
+              prerenderPosters={sectionIndex === 0 ? 2 : 0}
+            />
+          ) : (
+            <ul className="grid list-none grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+              {groups.map((g, gi) => (
+                <Fragment key={`${category}-${g.title || "all"}-${gi}`}>
+                  {g.title ? (
+                    <li className="col-span-full list-none">
+                      <h3 className="mt-2 border-b border-kaytori-black/[0.08] pb-1.5 text-center font-display text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-kaytori-black/80">
+                        {g.title}
+                      </h3>
+                    </li>
+                  ) : null}
+                  {g.items.map((item) => (
+                    <DishRow
+                      key={item.id}
+                      item={item}
+                      highlighted={item.id === highlightId}
+                      headingLevel={g.title ? "h4" : "h3"}
+                    />
+                  ))}
+                </Fragment>
+              ))}
+            </ul>
+          )}
+        </section>
+        </Suspense>
+        );
+      })}
+    </>
+  );
+});
+
 /** Menu digital (/menu) — point d'entrée QR code : un seul scroll, catégories sticky. */
 export function MenuPage() {
   /** Menu lu via la couche d'accès (MenuProvider → source active). */
   const menu = useMenu();
   const SECTIONS = useMemo(() => toSections(menu), [menu]);
   const reducedMotion = usePrefersReducedMotion();
-  const isDesktopCover = useIsDesktopCover();
   const headerRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLUListElement>(null);
@@ -220,6 +336,8 @@ export function MenuPage() {
   useEffect(() => {
     const hash = window.location.hash;
     if (!resolveMenuDeepLink(hash, deepLinkMenu.current) && !resolveDishDeepLink(hash, deepLinkMenu.current)) return;
+    // Onglet touché avant React : déjà en place, et le client a pu défiler depuis.
+    if (window.__anchorPicked) return;
     // La page gère elle-même la position : pas de restauration de l'ancien scroll au rechargement.
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     let cancelled = false;
@@ -250,14 +368,7 @@ export function MenuPage() {
   };
   const headerHeight = useCallback(() => headerRef.current?.offsetHeight ?? 56, []);
 
-  const sections = useMemo(
-    () =>
-      SECTIONS.map((s) => ({
-        ...s,
-        groups: groupItemsForMenuTab(s.category, [...s.items], menuCategoryDisplayMode(menu, s.category), menuCategoryPcsHeadings(menu, s.category)),
-      })),
-    [SECTIONS, menu],
-  );
+  const sections = useMemo(() => withGroups(menu, SECTIONS), [SECTIONS, menu]);
 
   return (
     <div className="min-h-dvh bg-kaytori-page">
@@ -301,7 +412,7 @@ export function MenuPage() {
       <ReassuranceBand />
 
       {/* Couverture : bannière fixe sur PC / tablette ; carrousel (photos de l'admin) sur mobile. */}
-      {isDesktopCover ? <DesktopCoverBanner /> : <CoverCarousel />}
+      <MenuCover />
 
       <div ref={stickyRef} className="sticky top-14 z-20 shadow-[0_6px_16px_-10px_rgba(10,15,13,0.25)]">
         <nav className="border-b border-kaytori-black/[0.06] bg-[#fbf8f1]" aria-label="Catégories du menu">
@@ -350,60 +461,7 @@ export function MenuPage() {
         className="mx-auto max-w-5xl px-3 pb-12 pt-4 sm:px-6"
       >
         <div className="space-y-8">
-          {sections.map(({ category, items, groups }) => {
-            const sectionSubtitle = formuleSectionSubtitle(menu.formuleSectionDescriptions, category);
-            return (
-            <section
-              key={category}
-              id={categoryAnchorId(category)}
-              aria-labelledby={`heading-${categoryAnchorId(category)}`}
-            >
-              <h2
-                id={`heading-${categoryAnchorId(category)}`}
-                className="mb-3 border-b-2 border-kaytori-gold/40 pb-2 font-display text-[1.25rem] font-bold leading-tight tracking-tight text-kaytori-black sm:text-[1.45rem]"
-              >
-                <span className="flex items-baseline gap-2">
-                  <span className="min-w-0">{categoryDisplayTitle(category)}</span>
-                  <span className="ml-auto shrink-0 whitespace-nowrap font-sans text-[0.68rem] font-medium uppercase tracking-[0.14em] text-kaytori-muted">
-                    {items.length} plat{items.length !== 1 ? "s" : ""}
-                  </span>
-                </span>
-                {sectionSubtitle ? (
-                  <span className="mt-1 block font-sans text-[0.68rem] font-medium normal-case tracking-[0.04em] text-kaytori-muted">
-                    {sectionSubtitle}
-                  </span>
-                ) : null}
-              </h2>
-              {items.length > 0 && items.every(isFormuleMidiOffer) ? (
-                <p className="-mt-1.5 mb-3 flex items-center gap-1.5 font-sans text-[0.72rem] font-medium text-kaytori-green sm:text-[0.78rem]">
-                  <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-kaytori-gold" aria-hidden />
-                  {FORMULE_MIDI_SCHEDULE_HINT}
-                </p>
-              ) : null}
-              {/* Formules (3 sections) : mêmes grandes cartes en rangée ; le reste en grille. */}
-              {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
-                <FormulesCarousel items={items} label={category} highlightId={highlightId} />
-              ) : (
-                <ul className="grid list-none grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
-                  {groups.map((g, gi) => (
-                    <Fragment key={`${category}-${g.title || "all"}-${gi}`}>
-                      {g.title ? (
-                        <li className="col-span-full list-none">
-                          <h3 className="mt-2 border-b border-kaytori-black/[0.08] pb-1.5 text-center font-display text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-kaytori-black/80">
-                            {g.title}
-                          </h3>
-                        </li>
-                      ) : null}
-                      {g.items.map((item) => (
-                        <DishRow key={item.id} item={item} highlighted={item.id === highlightId} />
-                      ))}
-                    </Fragment>
-                  ))}
-                </ul>
-              )}
-            </section>
-            );
-          })}
+          <MenuSections menu={menu} sections={sections} highlightId={highlightId} />
         </div>
 
       </main>
