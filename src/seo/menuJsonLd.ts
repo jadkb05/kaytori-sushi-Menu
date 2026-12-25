@@ -3,6 +3,7 @@
  * Le Restaurant complet (adresse, horaires…) est déclaré une seule fois, dans index.html : cette
  * page y renvoie par son @id. Aucun avis, aucune note, aucune condition de livraison.
  */
+import { describedContent } from "../data/formulesComposition";
 import type { MenuSnapshot } from "../data/menuSource";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { categoryAnchorId, categoryDisplayTitle } from "../menu/menuDisplay";
@@ -19,7 +20,7 @@ const offer = (priceMAD: string, name?: string) => ({
 });
 
 function menuItem(item: YumloMenuItem) {
-  const description = item.description.trim();
+  const description = describedContent(item);
   return {
     "@type": "MenuItem",
     "@id": `${MENU_URL}#${dishAnchorId(item.id)}`,

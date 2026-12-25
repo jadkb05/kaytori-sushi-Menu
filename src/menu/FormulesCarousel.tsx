@@ -4,6 +4,7 @@ import {
   FORMULE_MIDI_UNAVAILABLE_LABEL,
   isFormuleMidiOffer,
 } from "../data/formuleMidiAvailability";
+import { describedContent } from "../data/formulesComposition";
 import { FORMULE_IMAGE_SIZE, FORMULE_IMAGE_SIZE_BY_ID } from "../data/formulesPromos";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { useFormuleMidiState, type FormuleMidiState } from "../hooks/useFormuleMidiAvailable";
@@ -135,7 +136,7 @@ function FormuleCard({
               src={showPoster ? original : POSTER_PLACEHOLDER}
               srcSet={showPoster ? (srcSet ?? undefined) : undefined}
               onError={showPoster && srcSet ? () => setResizedFailed(true) : undefined}
-              alt={`Affiche ${item.name} : ${item.description}, ${formatPriceDH(item.priceMAD)} DH`}
+              alt={`Affiche ${[item.name, describedContent(item)].filter(Boolean).join(" : ")}, ${formatPriceDH(item.priceMAD)} DH`}
               width={imageSize.width}
               height={imageSize.height}
               loading="lazy"

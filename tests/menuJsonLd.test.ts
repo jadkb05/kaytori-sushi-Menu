@@ -1,6 +1,7 @@
 /** Données structurées de /menu : exactement le menu affiché, sans information non confirmée. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FORMULE_POSTER_COMPOSITION, describedContent } from "../src/data/formulesComposition";
 import { getMenu } from "../src/data/menuSource";
 import { categoryDisplayTitle, lowestPriceMAD } from "../src/menu/menuDisplay";
 import { renderPages } from "../src/entry-server";
@@ -40,12 +41,20 @@ describe("JSON-LD du menu", () => {
     for (const item of menu.items) {
       const node = byId.get(item.id)!;
       expect(node.name).toBe(item.name);
-      expect(node.description ?? "").toBe(item.description.trim());
+      expect(node.description ?? "").toBe(describedContent(item));
       const offers = offersOf(node);
       expect(offers.every((o) => o.priceCurrency === "MAD" && /^\d+\.\d{2}$/.test(o.price))).toBe(true);
       expect(offers).toHaveLength(item.variants?.length || 1);
       expect(Math.min(...offers.map((o) => Number(o.price)))).toBe(Number.parseFloat(lowestPriceMAD(item)));
     }
+  });
+
+  it("composition des affiches : seulement des formules sans description ; aucun texte alternatif incomplet", () => {
+    const html = renderPages().find((p) => p.file === "menu/index.html")!.html;
+    const undescribed = menu.items.filter((i) => i.formuleSectionId && !i.description.trim()).map((i) => i.id);
+    expect(Object.keys(FORMULE_POSTER_COMPOSITION).sort()).toEqual(undescribed.sort());
+    expect(html).not.toMatch(/alt="Affiche [^"]* : ,/);
+    expect(html).toContain('alt="Affiche Formule Thaï : 1 soupe dégustation, 1 Coca 25 cl, 1 salade Exotic Chicken, 1 wok poulet, 2 nems, 99,00 DH"');
   });
 
   it("@id uniques ; aucune donnée non confirmée", () => {
