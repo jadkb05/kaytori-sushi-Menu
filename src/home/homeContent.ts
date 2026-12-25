@@ -36,7 +36,7 @@ export const HERO_PHOTO: ResponsiveImage = {
 /**
  * Photo du hero sur téléphone et tablette en portrait (fournie par le restaurant, original :
  * public/accueil/hero-mobile-salle.jpg) : la salle, ses lanternes et la fresque ; le titre et les
- * boutons se placent sur le feuillage flou du premier plan, assombri par un voile vert (#001814).
+ * boutons se placent de part et d'autre de la tête de la serveuse, sur un léger voile sombre.
  */
 export const HERO_MOBILE_PHOTO = {
   srcSet: "/accueil/hero-mobile-salle-640.webp 640w, /accueil/hero-mobile-salle-853.webp 853w",

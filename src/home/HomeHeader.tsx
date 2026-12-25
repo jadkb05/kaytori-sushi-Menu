@@ -116,15 +116,17 @@ export function HomeHeader() {
         className="border-t border-home-lantern/20 bg-home-night lg:hidden"
       >
         <ul className="mx-auto max-w-[90rem] px-4 pb-6 pt-2 sm:px-8">
-          {[...HOME_SECTIONS.map((s) => ({ href: `#${s.id}`, label: s.label })), { href: MENU_PATH, label: "La carte" }].map(
+          {[...HOME_SECTIONS.map((s) => ({ href: `#${s.id}`, label: s.label })), { href: SITE.mapsUrl, label: "Localisation", external: true }, { href: MENU_PATH, label: "La carte" }].map(
             (link) => (
               <li key={link.href} className="border-b border-white/10 last:border-0">
                 <a
                   href={link.href}
+                  {...("external" in link && { target: "_blank", rel: "noopener noreferrer" })}
                   onClick={() => setOpen(false)}
                   className={`flex min-h-[56px] items-center font-display text-[1.4rem] text-white transition-colors hover:text-home-lanternSoft ${focusRing}`}
                 >
                   {link.label}
+                  {"external" in link && <span className="sr-only"> dans Google Maps (nouvel onglet)</span>}
                 </a>
               </li>
             ),

@@ -53,6 +53,10 @@ describe("page d'accueil : structure", () => {
     expect(header).not.toContain("Commander");
     expect(header).toContain("Kaytôri Sushi");
     for (const s of HOME_SECTIONS) expect(header.split(`href="#${s.id}"`)).toHaveLength(3); // barre + panneau mobile
+    // Panneau mobile : « Localisation » ouvre directement Google Maps.
+    const maps = [...header.matchAll(/<a [^>]*>Localisation/g)].map((m) => m[0]);
+    expect(maps).toHaveLength(1);
+    expect(maps[0]).toContain(`href="${SITE.mapsUrl.replace(/&/g, "&amp;")}" target="_blank" rel="noopener noreferrer"`);
     expect(HOME_SECTIONS.map((s) => s.label)).toEqual(["Le restaurant", "Spécialités", "Infos pratiques"]);
     expect(links.filter(([, text]) => /^Commander/.test(text))).toEqual([[MENU_PATH, "Commander maintenant"]]);
   });

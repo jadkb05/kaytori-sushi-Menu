@@ -503,6 +503,13 @@ async function m04Pages() {
     const [m, f] = hero.a;
     check(`accueil ${view} : « Voir le menu » et « Formules & Promotions », bonnes destinations`,
       hero.a.length === 2 && m.t === "Voir le menu" && m.h === "/menu" && f.t === "Formules & Promotions" && f.h === "/formules", hero);
+    if (view !== "pc") {
+      await h.click('document.querySelector("header button[aria-expanded]")');
+      // Clic intercepté : le lien est vérifié sans ouvrir Google Maps.
+      await h.evaluate(`document.addEventListener("click",e=>{const a=e.target.closest("a");if(a?.target==="_blank"){e.preventDefault();window.__lien=a.href}})`);
+      await h.click(`[...document.querySelectorAll("header a")].find(e=>e.textContent.startsWith("Localisation"))`);
+      check(`accueil ${view} : menu ☰ « Localisation » ouvre Google Maps et se referme`, await h.until(`/^https:\\/\\/(www\\.google\\.[a-z.]+\\/maps|maps\\.google\\.|maps\\.app\\.goo\\.gl|goo\\.gl\\/maps)/.test(window.__lien)&&document.querySelector("header button[aria-expanded]").getAttribute("aria-expanded")==="false"`));
+    }
     await h.click(byText('main a[href="/formules"]', "Formules & Promotions"));
     check(`accueil ${view} : le bouton ouvre /formules`, await h.until(`location.pathname==="/formules"&&${VISIBLE_DISHES}===${COUNTS["/formules"]}`));
     await h.close();

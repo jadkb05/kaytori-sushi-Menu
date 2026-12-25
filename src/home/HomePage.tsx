@@ -13,11 +13,24 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-home-lan
 /** « @kaytorisushi » depuis l'URL du profil Instagram. */
 const instagramHandle = SITE.instagram.split("/").filter(Boolean).pop();
 
+/** Or plus vif que `home-lantern`, relevé sur la maquette du restaurant. */
 const HERO_BUTTON =
-  "min-h-[52px] whitespace-nowrap text-[1rem] sm:px-7 max-sm:min-h-[48px] max-sm:px-3 max-sm:text-[clamp(0.77rem,3.45vw,0.92rem)] max-[349px]:px-6 max-[349px]:text-[0.92rem]";
+  "!bg-[#EEBA50] hover:!bg-home-lanternSoft min-h-[52px] whitespace-nowrap text-[1rem] sm:px-7 max-sm:min-h-[48px] max-sm:px-3 max-sm:text-[clamp(0.77rem,3.45vw,0.92rem)] max-[349px]:px-6 max-[349px]:text-[0.92rem]";
+
+/** Épingle rouge des liens « Localisation ». */
+function RedPin() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0 drop-shadow-[0_2px_5px_rgba(229,57,53,0.45)]">
+      <path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9Z" fill="#E53935" />
+      <circle cx="12" cy="9.4" r="2.6" fill="#fff" />
+    </svg>
+  );
+}
 
 /**
  * Hero : photo pleine largeur, ambiance tamisée. Le texte occupe la zone sombre de l'image ;
+ * en portrait, la tête de la serveuse (53 à 58 % de la hauteur) reste visible entre le titre, qui finit
+ * à 52 %, et les boutons, qui commencent à 58 % ;
  * une courbe crème cernée d'or fait la transition vers « L'art des saveurs ».
  */
 function Hero() {
@@ -45,17 +58,17 @@ function Hero() {
         />
       </picture>
       <div
-        className="absolute inset-0 -z-10 bg-gradient-to-b from-home-night/80 via-black/30 to-black/10 max-lg:portrait:bg-gradient-to-t max-lg:portrait:from-home-night/90 max-lg:portrait:via-black/10 max-lg:portrait:via-45% max-lg:portrait:to-black/30 lg:bg-gradient-to-r lg:from-home-night/85 lg:via-black/35 lg:to-transparent"
+        className="absolute inset-0 -z-10 bg-gradient-to-b from-home-night/80 via-black/30 to-black/10 max-lg:portrait:bg-[linear-gradient(to_bottom,rgb(0_0_0/0.2)_0%,rgb(0_0_0/0.5)_38%,rgb(0_0_0/0.45)_50%,rgb(0_0_0/0.15)_58%,rgb(0_0_0/0.05)_76%,transparent_100%)] lg:bg-gradient-to-r lg:from-home-night/85 lg:via-black/35 lg:to-transparent"
         aria-hidden
       />
 
-      <div className="mx-auto w-full max-w-[90rem] px-5 pb-20 pt-28 sm:px-8 sm:pt-32 max-lg:portrait:mt-auto max-lg:portrait:pb-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.5rem))] lg:px-12 lg:pt-[max(8rem,clamp(8rem,30svh_-_6rem,14rem))]">
-        <div className="max-w-[30rem] lg:max-w-[36rem]">
-          <h1 className="motion-safe:animate-hero-rise">
+      <div className="mx-auto w-full max-w-[90rem] px-5 pb-20 pt-28 sm:px-8 sm:pt-32 max-lg:portrait:pt-[max(6rem,calc(52svh_-_min(24.3vw,8.9rem)))] lg:px-12 lg:pt-[max(8rem,clamp(8rem,30svh_-_6rem,14rem))]">
+        <div className="max-w-[30rem] max-lg:portrait:mx-auto lg:max-w-[36rem]">
+          <h1 className="motion-safe:animate-hero-rise max-lg:portrait:mx-auto max-lg:portrait:w-[82vw] max-lg:portrait:max-w-full">
             <img
               src={HERO_TITLE_IMAGE.src}
               srcSet={HERO_TITLE_IMAGE.srcSet}
-              sizes="(min-width: 1024px) 36rem, 92vw"
+              sizes="(min-width: 1024px) 36rem, (orientation: portrait) 82vw, 92vw"
               width={HERO_TITLE_IMAGE.width}
               height={HERO_TITLE_IMAGE.height}
               alt={HERO_TITLE_IMAGE.alt}
@@ -65,7 +78,7 @@ function Hero() {
           </h1>
           {/* Deux boutons identiques : la grille donne à « Voir le menu » la largeur du plus long. Empilés sous 350 px. */}
           <div
-            className="mt-8 grid w-fit grid-cols-2 gap-4 motion-safe:animate-hero-rise max-sm:mx-auto max-sm:mt-7 max-sm:gap-2 max-[349px]:grid-cols-1 max-[349px]:gap-2.5 lg:mt-9"
+            className="mt-8 grid w-fit grid-cols-2 gap-4 motion-safe:animate-hero-rise max-lg:portrait:mx-auto max-lg:portrait:!mt-[6svh] max-sm:mx-auto max-sm:mt-7 max-sm:gap-2 max-[349px]:grid-cols-1 max-[349px]:gap-2.5 lg:mt-9"
             style={{ animationDelay: "260ms" }}
           >
             <OrderLink className={HERO_BUTTON} icon={null}>
@@ -321,17 +334,14 @@ function PracticalInfo() {
             <address className="mt-3 not-italic text-white/75">{SITE.address}</address>
 
             {/* Localisation : bouton à épingle rouge qui ouvre l'itinéraire dans Google Maps. */}
-            <h3 id="localisation" className={`mt-7 scroll-mt-24 ${headingClass}`}>Localisation</h3>
+            <h3 id="localisation" className={`mt-7 scroll-mt-36 md:scroll-mt-24 ${headingClass}`}>Localisation</h3>
             <a
               href={SITE.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={`group mt-3 inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-white/20 bg-white/[0.04] pl-3 pr-5 text-[0.95rem] text-white transition-colors hover:border-home-lantern/70 hover:bg-white/[0.08] ${focusRing} focus-visible:ring-offset-home-deep`}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="shrink-0 drop-shadow-[0_2px_5px_rgba(229,57,53,0.45)]">
-                <path d="M12 2.5c-3.9 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3.1-6.9-7-6.9Z" fill="#E53935" />
-                <circle cx="12" cy="9.4" r="2.6" fill="#fff" />
-              </svg>
+              <RedPin />
               Ouvrir dans Google Maps
               <ArrowIcon className="h-4 w-4 text-home-lantern transition-transform group-hover:translate-x-1" />
               <span className="sr-only"> (nouvel onglet)</span>
