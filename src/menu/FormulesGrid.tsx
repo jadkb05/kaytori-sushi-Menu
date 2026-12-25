@@ -199,7 +199,7 @@ function FormuleCard({
               disabled
               aria-disabled="true"
               aria-label={`${item.name} : ${FORMULE_MIDI_UNAVAILABLE_LABEL}`}
-              className={`absolute bottom-[5px] right-[5px] w-[3.4rem] cursor-not-allowed rounded-lg border border-[#bda064] bg-[#0b3025]/95 px-0.5 py-1 text-center font-sans text-[0.62rem] max-[359px]:w-[3.05rem] max-[359px]:text-[0.56rem] font-medium leading-[1.2] text-[#f5e9d1] [text-wrap:balance] md:w-[5.6rem] md:text-[0.74rem]${midiUnknown ? " midi-when-closed" : ""}`}
+              className={`absolute bottom-[5px] right-[5px] w-[3.4rem] cursor-not-allowed rounded-lg border border-white/25 bg-[#5a635e] px-0.5 py-1 text-center font-sans text-[0.62rem] max-[359px]:w-[3.05rem] max-[359px]:text-[0.56rem] font-medium leading-[1.2] text-white [text-wrap:balance] md:w-[5.6rem] md:text-[0.74rem]${midiUnknown ? " midi-when-closed" : ""}`}
             >
               {FORMULE_MIDI_UNAVAILABLE_LABEL}
             </button>
