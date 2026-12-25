@@ -70,7 +70,7 @@ export function groupItemsForMenuTab(
   /**
    * Ordre manuel (« list ») avec les sous-titres « Assortiments XX pcs » : l'ordre reçu
    * (sort_order) est conservé tel quel, un sous-titre est ajouté à chaque changement de format.
-   * Voir menuCategoryPcsHeadings (catégorie Assortiments passée en ordre manuel).
+   * Voir le menuCategoryPcsHeadings (catégorie Assortiments passée en ordre manuel).
    */
   pcsHeadings = false,
 ): MenuSectionGroup[] {

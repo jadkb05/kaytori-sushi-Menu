@@ -57,10 +57,10 @@ describe("page d'accueil : structure", () => {
     expect(links.filter(([, text]) => /^Commander/.test(text))).toEqual([[MENU_PATH, "Commander maintenant"]]);
   });
 
-  it("bannière : « Menu » → /menu et « Formules & Promotions » → /formules, dans cet ordre, mêmes styles", () => {
+  it("bannière : « Voir le menu » → /menu et « Formules & Promotions » → /formules, dans cet ordre, mêmes styles", () => {
     const hero = page.slice(page.indexOf('<main id="contenu"'), page.indexOf('id="restaurant"'));
     const buttons = [...hero.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]);
-    expect(buttons).toEqual([["/menu", "Menu"], ["/formules", "Formules &amp; Promotions"]]);
+    expect(buttons).toEqual([["/menu", "Voir le menu"], ["/formules", "Formules &amp; Promotions"]]);
     const styles = [...hero.matchAll(/<a href="[^"]*" class="([^"]*)"/g)].map((m) => m[1]);
     expect(styles).toHaveLength(2);
     expect(styles[0]).toBe(styles[1]);

@@ -332,8 +332,8 @@ async function links() {
   check("lien direct /#infos", await home.until(visible("infos"), 4000));
   // Bouton de la bannière, page ouverte en haut (le défilement animé vers #infos déplacerait la cible).
   await home.goto("/");
-  await home.click(byText('main a[href="/menu"]', "Menu"));
-  check("accueil : « Menu » ouvre le menu", await home.until(`location.pathname==="/menu"&&${VISIBLE_DISHES}===${dishCount}`));
+  await home.click(byText('main a[href="/menu"]', "Voir le menu"));
+  check("accueil : « Voir le menu » ouvre le menu", await home.until(`location.pathname==="/menu"&&${VISIBLE_DISHES}===${dishCount}`));
   await home.close();
 
   const nav = await open("/");
@@ -501,8 +501,8 @@ async function m04Pages() {
     const hero = await h.evaluate(`(()=>{const a=[...document.querySelectorAll("main section:first-of-type a")].map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim(),h:e.getAttribute("href"),l:r.left,r:r.right,top:r.top,b:r.bottom,fit:e.scrollWidth<=e.clientWidth}});return{a,w:innerWidth,vh:innerHeight,header:document.querySelector("header").innerText}})()`);
     check(`accueil ${view} : header sans « Commander »`, !/Commander/i.test(hero.header) && /Kaytôri Sushi/.test(hero.header), hero.header);
     const [m, f] = hero.a;
-    check(`accueil ${view} : « Menu » et « Formules & Promotions », bonnes destinations`,
-      hero.a.length === 2 && m.t === "Menu" && m.h === "/menu" && f.t === "Formules & Promotions" && f.h === "/formules", hero);
+    check(`accueil ${view} : « Voir le menu » et « Formules & Promotions », bonnes destinations`,
+      hero.a.length === 2 && m.t === "Voir le menu" && m.h === "/menu" && f.t === "Formules & Promotions" && f.h === "/formules", hero);
     await h.click(byText('main a[href="/formules"]', "Formules & Promotions"));
     check(`accueil ${view} : le bouton ouvre /formules`, await h.until(`location.pathname==="/formules"&&${VISIBLE_DISHES}===${COUNTS["/formules"]}`));
     await h.close();
