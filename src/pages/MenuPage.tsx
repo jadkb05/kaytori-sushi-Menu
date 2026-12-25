@@ -8,16 +8,12 @@ import { MenuSearch } from "../components/MenuSearch";
 import { ReassuranceBand } from "../components/ReassuranceBand";
 import { SITE } from "../config/site";
 import { FORMULE_MIDI_SCHEDULE_HINT, isFormuleMidiOffer } from "../data/formuleMidiAvailability";
-import { preloadPublishedCoverSlides } from "../data/coverBanners";
 import { isFormuleCarouselCategory } from "../data/formulesPromos";
 import { MENU_PAGE_PATHS, menuForPage, pageOfItem, type MenuPageId } from "../data/menuPages";
 import type { MenuSnapshot } from "../data/menuSource";
 import { menuCategoryDisplayMode, menuCategoryPcsHeadings } from "../data/menuRows";
 import { groupItemsForMenuTab } from "../data/menuTabSections";
-import { useIsDesktopCover } from "../hooks/useIsDesktopCover";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
-import { CoverCarousel } from "../menu/CoverCarousel";
-import { DesktopCoverBanner } from "../menu/DesktopCoverBanner";
 import { DishRow } from "../menu/DishRow";
 import { FormulesGrid } from "../menu/FormulesGrid";
 import { ArrowIcon, Seigaiha } from "../home/HomeDecor";
@@ -52,76 +48,59 @@ function withGroups(menu: MenuSnapshot, sections: ReturnType<typeof toSections>)
 }
 
 /**
- * Bannière fixe sur PC / tablette, carrousel sur mobile. Largeur inconnue au prérendu (null) : les deux
- * sont dans le HTML et le CSS affiche la bonne (md: = DESKTOP_COVER_QUERY). Après l'hydratation, seule
- * la couverture utile reste montée.
+ * Bannière de chaque page : photo (préchargée dans menu/index.html et formules/index.html), titre, lien vers
+ * l'autre page. Sur /menu, le titre est un H2 : le H1 reste la marque.
  */
-function MenuCover() {
-  const isDesktopCover = useIsDesktopCover();
-  useEffect(() => {
-    void preloadPublishedCoverSlides();
-  }, []);
-  return (
-    <>
-      {isDesktopCover !== true ? (
-        <div key="cover-mobile" className="md:hidden">
-          <CoverCarousel deferImages={isDesktopCover === null} />
-        </div>
-      ) : null}
-      {isDesktopCover !== false ? (
-        <div key="cover-desktop" className="hidden md:block">
-          <DesktopCoverBanner deferImage={isDesktopCover === null} />
-        </div>
-      ) : null}
-    </>
-  );
-}
+const BANNERS = {
+  menu: {
+    title: "Menu",
+    Title: "h2",
+    // Photo fournie par le client, servie telle quelle.
+    photo: { src: "/banner/menu-sushis.jpg", srcSet: undefined, width: 1280, height: 645 },
+    position: "object-[50%_40%]",
+    href: MENU_PAGE_PATHS.formules,
+    link: "Formules et promotions",
+  },
+  formules: {
+    title: "Formules et promotions",
+    Title: "h1",
+    photo: HERO_PHOTO,
+    position: "object-[50%_60%] sm:object-[50%_52%]",
+    href: MENU_PAGE_PATHS.menu,
+    link: "Voir le menu",
+  },
+} as const;
 
-/** /menu : passage vers les formules, sous la couverture ; même allure que « NOS FORMULES » sur la bannière. */
-function FormulesLink() {
+function PageBanner({ page }: { page: MenuPageId }) {
+  const { title, Title, photo, position, href, link } = BANNERS[page];
   return (
-    <div className="flex flex-col items-center bg-kaytori-page py-1">
-      <a
-        href={MENU_PAGE_PATHS.formules}
-        className="group inline-flex min-h-[44px] items-center gap-2.5 rounded-full px-4 font-display text-[1.25rem] font-black leading-tight text-kaytori-gold outline-none focus-visible:ring-2 focus-visible:ring-kaytori-gold sm:text-[1.4rem]"
-      >
-        <span className="border-b-2 border-kaytori-gold pb-0.5">Formules et promotions</span>
-        <ArrowIcon className="h-5 w-5 [stroke-width:2.2] transition-transform group-hover:translate-x-1" />
-      </a>
-    </div>
-  );
-}
-
-/** /formules : bannière (photo de l'accueil, préchargée dans formules/index.html), titre et retour au menu. */
-function FormulesBanner() {
-  return (
-    <section aria-labelledby="formules-titre" className="relative isolate overflow-hidden bg-home-night">
+    <section aria-labelledby={`${page}-titre`} className="relative isolate overflow-hidden bg-home-night">
       <img
-        src={HERO_PHOTO.src}
-        srcSet={HERO_PHOTO.srcSet}
+        src={photo.src}
+        srcSet={photo.srcSet}
         sizes="(min-width: 400px) 100vw, 400px"
-        width={HERO_PHOTO.width}
-        height={HERO_PHOTO.height}
+        width={photo.width}
+        height={photo.height}
         alt=""
         fetchPriority="high"
-        className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_60%] sm:object-[50%_52%]"
+        className={`absolute inset-0 -z-20 h-full w-full object-cover ${position}`}
       />
       {/* Filtre : assombrit toute la photo, un peu plus derrière le texte. */}
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_48%_75%_at_50%_45%,rgba(4,15,10,0.6),rgba(4,15,10,0.1))]" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-home-night/30 via-transparent to-home-night/40" />
       <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 px-4 py-8 text-center sm:min-h-[260px] sm:gap-5 lg:min-h-[300px]">
-        <h1
-          id="formules-titre"
+        <Title
+          id={`${page}-titre`}
           className="font-display text-[clamp(1.65rem,7.6vw,2.1rem)] font-bold leading-tight tracking-tight text-kaytori-cream [text-shadow:0_2px_16px_rgba(0,0,0,0.75)] sm:text-[2.7rem] lg:text-[3.1rem]"
         >
-          Formules et promotions
-        </h1>
+          {title}
+        </Title>
         <span aria-hidden className="h-px w-20 bg-gradient-to-r from-transparent via-kaytori-gold to-transparent sm:w-28" />
         <a
-          href={MENU_PAGE_PATHS.menu}
+          href={href}
           className="group inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-kaytori-gold/80 bg-home-night px-6 font-sans text-[0.95rem] font-semibold text-kaytori-goldLight shadow-[0_10px_24px_-12px_rgba(0,0,0,0.9)] outline-none transition-colors hover:border-kaytori-gold hover:bg-home-velvet focus-visible:ring-2 focus-visible:ring-kaytori-goldLight"
         >
-          Voir le menu
+          {link}
           <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
         </a>
       </div>
@@ -490,10 +469,7 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
 
       <ReassuranceBand />
 
-      {/* Couverture : bannière fixe sur PC / tablette ; carrousel (photos de l'admin) sur mobile. */}
-      {page === "menu" ? <MenuCover /> : null}
-
-      {page === "menu" ? <FormulesLink /> : <FormulesBanner />}
+      <PageBanner page={page} />
 
       <div ref={stickyRef} className="sticky top-14 z-20 shadow-[0_6px_16px_-10px_rgba(10,15,13,0.25)]">
         <nav className="border-b border-kaytori-black/[0.06] bg-[#fbf8f1]" aria-label="Catégories du menu">

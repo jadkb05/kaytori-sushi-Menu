@@ -5,7 +5,6 @@
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { App } from "./App";
-import { PRODUCTION_COVER_SLIDES, coverSlideSrcSet } from "./data/coverBanners";
 import { menuForPage } from "./data/menuPages";
 import { getMenu } from "./data/menuSource";
 import { HomePage } from "./home/HomePage";
@@ -30,17 +29,6 @@ export type PrerenderedPage = {
   dishIds: string[];
 };
 
-const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-
-/** Première couverture mobile : même srcset que le carrousel, donc un seul téléchargement. */
-function mobileCoverPreload(): string {
-  const first = PRODUCTION_COVER_SLIDES[0];
-  if (!first) return "";
-  const srcSet = coverSlideSrcSet(first);
-  const responsive = srcSet ? ` imagesrcset="${attr(srcSet)}" imagesizes="100vw"` : "";
-  return `<link rel="preload" as="image" href="${attr(first.imageUrl)}"${responsive} media="(max-width: 767px)" fetchpriority="high" />`;
-}
-
 /** « < » échappé : le JSON ne peut pas fermer la balise <script>. */
 const jsonLdTag = (data: unknown) =>
   `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
@@ -60,7 +48,6 @@ export function renderPages(): PrerenderedPage[] {
       html: withoutPreloads(renderToString(<StrictMode><App /></StrictMode>)),
       head: [
         `<script>${movedAnchorsScript(formulesAnchors(menu))};${EARLY_CLICKS_SCRIPT}</script>`,
-        mobileCoverPreload(),
         jsonLdTag(menuPageJsonLd(menu, "menu")),
       ].join("\n    "),
       dishIds: dishIds("menu"),

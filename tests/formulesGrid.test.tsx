@@ -63,10 +63,10 @@ describe("FormulesGrid : cadre unique", () => {
     expect(html).not.toMatch(/carrousel|overflow-x-auto/);
   });
 
-  it("nom, prix, et ancien prix barré seulement s'il existe dans les données", () => {
+  it("nom et prix hors écran mais dans le HTML ; ancien prix barré seulement s'il existe dans les données", () => {
     const html = renderGrid([duo, zen]).replace(/<!-- -->/g, "");
     const [duoCard, zenCard] = html.split('<li id="plat-').slice(1);
-    expect(duoCard).toMatch(/<h3[^>]*>Formule Duo<\/h3>/);
+    expect(duoCard).toMatch(/<h3 class="sr-only">Formule Duo<\/h3>/);
     expect(duoCard).toContain(">279 DH</span>");
     expect(duoCard).not.toContain("<s>");
     expect(zenCard).toContain(">109 DH</span>");

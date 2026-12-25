@@ -213,12 +213,16 @@ async function hydration(view) {
     check(`${name} ${view} : décalage de mise en page < 0,1`, cls < 0.1, cls);
     check(`${name} ${view} : pas de débordement horizontal`, await p.evaluate("document.documentElement.scrollWidth<=innerWidth"));
     if (name !== "accueil") check(`${name} ${view} : ${COUNTS[path]} plats après hydratation, sans doublon`, (await p.evaluate(VISIBLE_DISHES)) === COUNTS[path]);
-    if (name === "formules") check(`formules ${view} : aucune photo de couverture téléchargée`, !p.requests.some((u) => /\/banner\/|\/media\/covers?\//.test(u)));
     if (name === "menu") {
-      const covers = await p.evaluate(`[...document.querySelectorAll('[aria-label="Photos de couverture"], img[src*="kaytori-pc"]')].map(e=>[e.tagName,e.getBoundingClientRect().height>0])`);
-      check(`menu ${view} : une seule couverture montée, la bonne`, covers.length === 1 && covers[0][1] && (covers[0][0] === "IMG") === (view !== "mobile"), covers);
-      const other = view === "mobile" ? /\/banner\/kaytori-pc/ : /\/media\/covers?\//;
-      check(`menu ${view} : photo de l'autre couverture non téléchargée`, !p.requests.some((u) => other.test(u)), p.requests.filter((u) => other.test(u)));
+      const src = `[...document.querySelector("#menu-titre").closest("section").querySelectorAll("img")].map(e=>[new URL(e.currentSrc).pathname,e.naturalWidth])`;
+      const [first] = [await p.evaluate(src), await sleep(3500)];
+      const later = await p.evaluate(src);
+      check(`menu ${view} : bannière fixe, une seule photo, sans défilement`, JSON.stringify(first) === JSON.stringify([["/banner/menu-sushis.jpg", 1280]]) && JSON.stringify(later) === JSON.stringify(first) && !(await p.evaluate(`!!document.querySelector('[aria-label="Photos de couverture"]')`)), { first, later });
+    }
+    if (name !== "accueil") {
+      const covers = p.requests.filter((u) => /\/media\/covers?\/|\/banner\/kaytori/.test(u));
+      check(`${name} ${view} : aucune photo de l'ancien carrousel téléchargée`, covers.length === 0, covers);
+      check(`${name} ${view} : un seul lien vers l'autre page dans le contenu`, (await p.evaluate(`document.querySelectorAll('#root a[href="${name === "menu" ? "/formules" : "/menu"}"]').length`)) === 1);
     }
     await p.shot(`${name}-${view}`);
     await p.close();
@@ -235,6 +239,7 @@ async function midi() {
     const twins = await p.evaluate(`document.querySelectorAll(".midi-when-open,.midi-when-closed").length`);
     check(`midi ${state} : script de tête`, (await p.evaluate(`document.documentElement.dataset.midi`)) === state);
     check(`midi ${state} : cartes actives après hydratation`, (state === "open" ? after === 0 : after > 0) && twins === 0, { after, twins });
+    if (state === "closed") check("midi closed : horaire dans le coin de l'affiche, sans masquer le prix ni le logo", await p.evaluate(`[...document.querySelectorAll('#root li button[disabled]')].every(b=>{const r=b.getBoundingClientRect(),i=b.closest("li").querySelector("img").getBoundingClientRect();return r.left>i.left+0.58*i.width&&r.right<i.right&&r.bottom<i.bottom&&r.top>i.top+0.42*i.height})`));
     check(`midi ${state} : aucune erreur`, p.errors.length === 0, p.errors);
     await p.s("Network.setBlockedURLs", { urls: ["*/assets/App-*.js", "*/assets/formules-*.js"] });
     await p.goto("/formules?sans-react");
@@ -550,6 +555,8 @@ async function m04Grid() {
       [banner.h, banner.a].every((e) => Math.abs((e.l + e.r) / 2 - banner.page / 2) < 1 && e.t >= banner.s.t && e.b <= banner.s.b) && banner.h.b < banner.a.t && banner.a.h >= 44, banner);
     const heights = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)`;
     const before = await p.evaluate(heights);
+    const plusAt = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>{const a=e.getBoundingClientRect(),b=e.querySelector('[aria-label^="Ajouter"]').getBoundingClientRect();return[b.left-a.left,b.top-a.top]})`;
+    const plusBefore = await p.evaluate(plusAt);
     // Une unité de chaque formule sans choix : état le plus chargé de la carte (« − », « + », pastille).
     await p.evaluate(`document.querySelectorAll('li[id^="plat-"] button[aria-label^="Ajouter"]:not([aria-haspopup])').forEach(b=>b.click())`);
     await p.evaluate(`Promise.all([...document.querySelectorAll('li[id^="plat-"] img')].map(i=>{i.loading="eager";return i.complete||new Promise(r=>{i.onload=i.onerror=r})}))`);
@@ -557,8 +564,8 @@ async function m04Grid() {
     const cards = await p.evaluate(`[...document.querySelectorAll("main section")].flatMap((s,k)=>[...s.querySelectorAll('li[id^="plat-"]')].map((e,i)=>{
       const b=x=>{const r=x.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height}};
       const im=e.querySelector("img"),price=e.querySelector("p"),plus=e.querySelector('[aria-label^="Ajouter"]'),minus=e.querySelector('[aria-label^="Retirer"]');
-      const text=document.createRange();text.selectNodeContents(price.lastElementChild);
-      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],fit:getComputedStyle(im).objectFit,name:e.querySelector("h3").textContent,price:price.lastElementChild.textContent,old:price.querySelector("s")?.textContent??null,pr:b(text),plus:b(plus),minus:minus&&b(minus)}}))`);
+      const hidden=x=>{const r=x.getBoundingClientRect(),c=getComputedStyle(x);return r.width<=1&&r.height<=1&&c.overflow==="hidden"&&c.display!=="none"&&c.visibility!=="hidden"},ctl=plus.parentElement;
+      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],fit:getComputedStyle(im).objectFit,name:e.querySelector("h3").textContent,price:price.lastElementChild.textContent,old:price.querySelector("s")?.textContent??null,hidden:hidden(price)&&hidden(e.querySelector("h3")),ctl:b(ctl),plus:b(plus),minus:minus&&b(minus)}}))`);
     check(`formules ${w} px : ${formules.length} cartes, noms et prix du catalogue, dans l'ordre`, cards.length === formules.length && cards.every((c, i) => c.id === formules[i].id && c.name === formules[i].name && c.price === money(formules[i].price)), cards.map((c) => [c.id, c.name, c.price]));
     check(`formules ${w} px : deux cartes par ligne, de même taille`, cards.every((c, i) => {
       const pair = cards[c.i % 2 ? i - 1 : i + 1];
@@ -570,11 +577,14 @@ async function m04Grid() {
     check(`formules ${w} px : affiche sous 45 % de la hauteur d'écran`, cards.every((c) => c.img.h < 0.45 * (w < 700 ? 844 : 900)), cards[0].img);
     const after = await p.evaluate(heights);
     check(`formules ${w} px : même hauteur de carte avec ou sans quantité`, before.length === after.length && before.every((h, i) => Math.abs(h - after[i]) < 0.5), { before, after });
-    check(`formules ${w} px : zone nom, prix et bouton compacte (≤ ${w < 768 ? 58 : 68} px sous l'affiche)`, cards.every((c) => c.card.b - c.img.b <= (w < 768 ? 58 : 68)), cards.map((c) => c.card.b - c.img.b));
+    check(`formules ${w} px : nom et prix non affichés mais accessibles, cadre seul autour de l'affiche`, cards.every((c) => c.hidden && c.card.b - c.img.b <= 8 && c.img.t - c.card.t <= 8), cards.map((c) => [c.hidden, c.card.b - c.img.b]));
     if (w >= 768) check(`formules ${w} px : cartes compactes (≤ 260 px, 350 avant M04-R1)`, cards.every((c) => c.card.w <= 260), cards[0].card);
-    const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
-    const inside = (a, c) => a.l >= c.l && a.r <= c.r && a.b <= c.b;
-    check(`formules ${w} px : prix sur une ligne, boutons ≥ 36 px, rien ne se chevauche`, cards.every((c) => c.pr.h < 34 && c.plus.w >= 36 && c.plus.h >= 36 && inside(c.pr, c.card) && [c.plus, c.minus].filter(Boolean).every((x) => inside(x, c.card) && apart(x, c.pr))), cards.filter((c) => c.pr.h >= 34 || !apart(c.plus, c.pr) || (c.minus && !apart(c.minus, c.pr))).map((c) => [c.id, c.pr, c.plus, c.minus]));
+    // Affiches : textes et prix dans les 42 % du haut, logo en bas entre 38 et 62 % de la largeur.
+    const clear = (c) => c.ctl.t > c.img.t + 0.42 * c.img.h && c.ctl.l > c.img.l + 0.58 * c.img.w;
+    const inside = (a, c) => a.l >= c.l + 2 && a.r <= c.r - 2 && a.b <= c.b - 2;
+    check(`formules ${w} px : contrôles dans le coin de l'affiche, sans masquer ses textes ni son logo ; boutons ≥ 36 px`, cards.every((c) => inside(c.ctl, c.img) && clear(c) && c.plus.w >= 36 && c.plus.h >= 36 && (!c.minus || c.minus.h >= 36)), cards.filter((c) => !inside(c.ctl, c.img) || !clear(c)).map((c) => [c.id, c.ctl, c.img]));
+    const plusAfter = await p.evaluate(plusAt);
+    check(`formules ${w} px : le « + » ne bouge pas quand la quantité apparaît`, plusBefore.every((v, i) => Math.abs(v[0] - plusAfter[i][0]) < 1 && Math.abs(v[1] - plusAfter[i][1]) < 1));
     check(`formules ${w} px : ni débordement ni rangée défilante, aucune erreur`, (await p.evaluate(`document.documentElement.scrollWidth<=innerWidth&&![...document.querySelectorAll("main *")].some(e=>/auto|scroll/.test(getComputedStyle(e).overflowX))`)) && p.errors.length === 0, p.errors);
     await p.shot(`formules-${w}`);
     await p.close();
@@ -588,6 +598,27 @@ async function m04Grid() {
   await sleep(150);
   check("affiche agrandie : Échap la ferme, focus rendu, rien au panier", await z.evaluate(`!${q('[role="dialog"]')}&&document.activeElement===${zoom}&&!(${byText("button", "Voir le panier")})&&document.body.style.overflow===""`));
   await z.close();
+}
+
+/** Bannières de /menu et /formules : même composant, donc mêmes mesures et mêmes styles à chaque largeur. */
+async function m04Banner() {
+  await Promise.all([320, 375, 390, 768, 1024, 1440].map(async (w) => {
+    const p = await open("/menu", { view: [w, w < 700 ? 844 : 900, 1, w < 1024] });
+    const read = `(()=>{const s=document.querySelector("#menu-titre,#formules-titre").closest("section"),h=s.querySelector("h1,h2"),a=s.querySelector("a"),st=(e,k)=>{const c=getComputedStyle(e);return k.map(x=>c[x])},r=e=>{const b=e.getBoundingClientRect();return[b.top,b.height]},c=e=>{const b=e.getBoundingClientRect();return Math.abs((b.left+b.right)/2-document.documentElement.clientWidth/2)<1};
+      return{same:JSON.stringify([r(s),r(h),r(a),st(h,["fontFamily","fontSize","fontWeight","color","textShadow","letterSpacing"]),st(a,["backgroundColor","color","borderColor","borderWidth","borderRadius","fontSize","fontFamily"]),[...s.querySelectorAll("[aria-hidden]:not(svg)")].map(e=>[r(e),...st(e,["backgroundImage"])])]),
+      title:h.textContent,link:a.textContent,href:a.getAttribute("href"),centered:c(h)&&c(a),photo:s.querySelector("img").naturalWidth>0,over:document.documentElement.scrollWidth>innerWidth}})()`;
+    const menu = await p.evaluate(read);
+    await p.shot(`banniere-menu-${w}`);
+    await p.click(`document.querySelector('#root a[href="/formules"]')`);
+    const went = await p.until(`location.pathname==="/formules"&&document.readyState==="complete"`);
+    await p.ready();
+    const formules = await p.evaluate(read);
+    check(`bannière ${w} px : « Menu » et bouton « Formules et promotions » centrés, photo chargée, sans débordement`, menu.title === "Menu" && menu.link === "Formules et promotions" && menu.href === "/formules" && menu.centered && menu.photo && !menu.over, menu);
+    check(`bannière ${w} px : hauteur, filtre, titre, séparateur et bouton identiques à /formules`, menu.same === formules.same, [menu.same, formules.same]);
+    await p.click(`document.querySelector('#root a[href="/menu"]')`);
+    check(`bannière ${w} px : aller et retour entre les deux pages`, went && (await p.until(`location.pathname==="/menu"`)) && p.errors.length === 0, p.errors);
+    await p.close();
+  }));
 }
 
 async function m04Cart(view) {
@@ -673,6 +704,7 @@ const groups = {
   "js-lent": slowJs,
   "m04-pages": m04Pages,
   "m04-grille": m04Grid,
+  "m04-banniere": m04Banner,
   "m04-panier-mobile": () => m04Cart("mobile"),
   "m04-panier-pc": () => m04Cart("pc"),
   "affichage-mobile": () => hydration("mobile"),
