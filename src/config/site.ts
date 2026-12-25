@@ -12,11 +12,11 @@ export const SITE = {
   phoneFixeE164: "212520026824",
   phoneMobileDisplay: "06 75 56 59 13",
 
-  /** Numéro composé par le bouton « Appeler » du header (sans + ni espaces). */
+  /** Portable d'appel, affiché dans les infos pratiques de l'accueil (sans + ni espaces). */
   callE164: "212665801807",
   callDisplay: "06 65 80 18 07",
 
-  /** WhatsApp : ligne mobile (sans + ni espaces) */
+  /** WhatsApp (commandes et bouton du header du menu) : ligne mobile (sans + ni espaces) */
   whatsappE164: "212675565913",
 
   /** Adresse officielle (confirmée par le restaurant), identique au JSON-LD d'index.html. */

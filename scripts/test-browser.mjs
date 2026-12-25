@@ -615,6 +615,10 @@ async function m04Banner() {
     const read = `(()=>{const s=document.querySelector("#menu-titre,#formules-titre").closest("section"),h=s.querySelector("h1,h2"),a=s.querySelector("a"),st=(e,k)=>{const c=getComputedStyle(e);return k.map(x=>c[x])},r=e=>{const b=e.getBoundingClientRect();return[b.top,b.height]},c=e=>{const b=e.getBoundingClientRect();return Math.abs((b.left+b.right)/2-document.documentElement.clientWidth/2)<1};
       return{same:JSON.stringify([r(s),r(h),r(a),st(h,["fontFamily","fontSize","fontWeight","color","textShadow","letterSpacing"]),st(a,["backgroundColor","color","borderColor","borderWidth","borderRadius","fontSize","fontFamily"]),[...s.querySelectorAll("[aria-hidden]:not(svg)")].map(e=>[r(e),...st(e,["backgroundImage"])])]),
       title:h.textContent,link:a.textContent,href:a.getAttribute("href"),centered:c(h)&&c(a),photo:s.querySelector("img").naturalWidth>0,over:document.documentElement.scrollWidth>innerWidth}})()`;
+    const wa = await p.evaluate(`(()=>{const h=document.querySelector("header"),a=h.querySelector('a[href*="whatsapp"]'),b=h.querySelector("h1"),r=a.getBoundingClientRect(),o=h.querySelector("button").getBoundingClientRect();return{href:a.href,target:a.target,text:a.innerText.trim(),w:r.width,h:r.height,right:r.right<=document.documentElement.clientWidth-8,gap:r.left-o.right,lines:a.scrollWidth<=a.clientWidth+1,brand:b.scrollWidth<=b.clientWidth,calls:h.querySelectorAll('a[href^="tel:"]').length}})()`);
+    check(`en-tête ${w} px : bouton WhatsApp du restaurant (nouvel onglet), marque entière, sans chevauchement`,
+      wa.href === "https://api.whatsapp.com/send?phone=212675565913" && wa.target === "_blank" && wa.calls === 0 && (w < 360 || wa.text === "WhatsApp") &&
+      wa.w >= 40 && wa.h >= 40 && wa.right && wa.gap >= 6 && wa.lines && wa.brand, wa);
     const menu = await p.evaluate(read);
     await p.shot(`banniere-menu-${w}`);
     await p.click(`document.querySelector('#root a[href="/formules"]')`);

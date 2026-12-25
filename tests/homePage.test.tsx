@@ -137,7 +137,7 @@ describe("page d'accueil : informations pratiques (confirmées, identiques au me
       expect(visibleText).toContain(days);
       expect(visibleText).toContain(range);
     }
-    // Portable et WhatsApp : mêmes numéros que le menu (bouton « Appeler » et commandes).
+    // Portable et WhatsApp : mêmes numéros que le menu (bouton WhatsApp et commandes).
     expect(page).toContain(`href="tel:+${SITE.callE164}"`);
     expect(visibleText).toContain(SITE.callDisplay);
     expect(page).toContain(`phone=${SITE.whatsappE164}`);

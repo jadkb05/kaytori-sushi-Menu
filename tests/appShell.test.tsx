@@ -18,10 +18,10 @@ describe("premier affichage de /menu (HTML prérendu)", () => {
     expect(template + prerendered).not.toContain("Chargement du menu");
   });
 
-  it("logo et bouton Appeler utilisables sans JavaScript", () => {
+  it("logo et bouton WhatsApp utilisables sans JavaScript", () => {
     expect(prerendered).toContain(`src="${SITE.logoUrl}"`);
-    expect(prerendered).toContain(`href="tel:+${SITE.callE164}"`);
-    expect(prerendered).toContain(`aria-label="Appeler ${SITE.callDisplay}"`);
+    expect(prerendered).toContain(`href="https://api.whatsapp.com/send?phone=${SITE.whatsappE164}"`);
+    expect(prerendered).toContain(`aria-label="WhatsApp ${SITE.phoneMobileDisplay} (nouvel onglet)"`);
   });
 
   it("HTML indépendant de l'heure du build : même premier rendu à midi, le soir et le week-end", () => {

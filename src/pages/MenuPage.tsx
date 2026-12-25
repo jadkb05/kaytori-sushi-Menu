@@ -2,11 +2,11 @@ import { Fragment, Suspense, memo, useCallback, useEffect, useLayoutEffect, useM
 import { BrandLogo } from "../components/BrandLogo";
 import { CartAnnouncer } from "../cart/CartAnnouncer";
 import { CartBar } from "../components/CartBar";
-import { PhoneIcon } from "../components/Icons";
+import { WhatsAppIcon } from "../components/Icons";
 import { MenuFooter } from "../components/MenuFooter";
 import { MenuSearch } from "../components/MenuSearch";
 import { ReassuranceBand } from "../components/ReassuranceBand";
-import { SITE } from "../config/site";
+import { SITE, whatsappHref } from "../config/site";
 import { FORMULE_MIDI_SCHEDULE_HINT, isFormuleMidiOffer } from "../data/formuleMidiAvailability";
 import { isFormuleCarouselCategory } from "../data/formulesPromos";
 import { MENU_PAGE_PATHS, menuForPage, pageOfItem, type MenuPageId } from "../data/menuPages";
@@ -99,7 +99,7 @@ function PageBanner({ page }: { page: MenuPageId }) {
         <span aria-hidden className="h-px w-20 bg-gradient-to-r from-transparent via-kaytori-gold to-transparent sm:w-28" />
         <a
           href={href}
-          className="group inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-kaytori-gold/80 bg-home-night px-6 font-sans text-[0.95rem] font-semibold text-kaytori-goldLight shadow-[0_10px_24px_-12px_rgba(0,0,0,0.9)] outline-none transition-colors hover:border-kaytori-gold hover:bg-home-velvet focus-visible:ring-2 focus-visible:ring-kaytori-goldLight"
+          className="group inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-kaytori-gold bg-home-night/25 px-6 font-sans text-[0.95rem] font-semibold text-kaytori-goldLight backdrop-blur-[3px] [text-shadow:0_1px_6px_rgba(0,0,0,0.85)] outline-none transition-colors hover:bg-home-night/50 focus-visible:ring-2 focus-visible:ring-kaytori-goldLight"
         >
           {link}
           <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -454,12 +454,14 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
           </div>
           <MenuSearch menu={fullMenu} headerHeight={headerHeight} onSelect={onSearchSelect} />
           <a
-            href={`tel:+${SITE.callE164}`}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-kaytori-gold/40 px-3.5 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-kaytori-goldLight transition-colors hover:border-kaytori-gold/70 active:bg-white/10 sm:min-h-[40px] sm:px-4 sm:text-[0.72rem]"
-            aria-label={`Appeler ${SITE.callDisplay}`}
+            href={whatsappHref()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-kaytori-gold/40 px-3.5 font-sans text-[0.8rem] font-semibold text-kaytori-goldLight transition-colors hover:border-kaytori-gold/70 active:bg-white/10 sm:min-h-[40px] sm:px-4 sm:text-[0.85rem]"
+            aria-label={`WhatsApp ${SITE.phoneMobileDisplay} (nouvel onglet)`}
           >
-            <PhoneIcon className="h-4 w-4 shrink-0" />
-            <span className="max-[359px]:sr-only">Appeler</span>
+            <WhatsAppIcon className="h-[18px] w-[18px] shrink-0" />
+            <span className="max-[359px]:sr-only">WhatsApp</span>
           </a>
         </div>
         <div

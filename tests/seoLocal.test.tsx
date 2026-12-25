@@ -75,16 +75,18 @@ describe("SEO-04 : informations locales visibles (footer)", () => {
   });
 });
 
-describe("bouton Appeler et WhatsApp (numéros distincts du numéro SEO)", () => {
-  it("le bouton Appeler du header garde son numéro : 06 65 80 18 07 → tel:+212665801807", () => {
+describe("bouton WhatsApp (numéros distincts du numéro SEO)", () => {
+  it("le bouton du header ouvre la discussion WhatsApp du restaurant : 06 75 56 59 13", () => {
     const header = page.slice(0, page.indexOf("</header>"));
     expect(SITE.callE164).toBe("212665801807");
     expect(SITE.callDisplay).toBe("06 65 80 18 07");
-    expect(header).toContain('href="tel:+212665801807"');
-    expect(header).toContain('aria-label="Appeler 06 65 80 18 07"');
+    expect(header).toMatch(/<a href="https:\/\/api\.whatsapp\.com\/send\?phone=212675565913" target="_blank" rel="noopener noreferrer"/);
+    expect(header).toContain('aria-label="WhatsApp 06 75 56 59 13 (nouvel onglet)"');
+    expect(header).toContain(">WhatsApp</span>");
+    expect(header).not.toContain("tel:");
     expect(header).not.toContain("212520026824");
-    // Header : bouton Appeler ; footer : numéro SEO / NAP.
-    expect(hrefs.filter((h) => h.startsWith("tel:"))).toEqual(["tel:+212665801807", "tel:+212520026824"]);
+    // Appels : seul le numéro SEO / NAP du footer.
+    expect(hrefs.filter((h) => h.startsWith("tel:"))).toEqual(["tel:+212520026824"]);
   });
 
   it("WhatsApp inchangé : 212675565913", () => {
@@ -127,7 +129,7 @@ describe("JSON-LD = informations visibles", () => {
     expect(`${address.streetAddress}, ${address.addressLocality}`).toBe(SITE.address);
   });
 
-  it("téléphone : JSON-LD = numéro SEO visible dans le footer (pas celui du bouton Appeler)", () => {
+  it("téléphone : JSON-LD = numéro SEO visible dans le footer (pas celui du bouton WhatsApp)", () => {
     expect(restaurant.telephone).toBe("+212520026824");
     expect(restaurant.telephone).toBe(`+${SITE.phoneFixeE164}`);
     expect(restaurant.telephone).not.toBe(`+${SITE.callE164}`);
