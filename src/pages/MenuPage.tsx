@@ -65,7 +65,8 @@ const BANNERS = {
     title: "Formules et promotions",
     Title: "h1",
     photo: HERO_PHOTO,
-    position: "object-[50%_60%] sm:object-[50%_52%]",
+    // Photo sombre d'origine : éclaircie à l'affichage, le fichier (partagé avec l'accueil) ne change pas.
+    position: "object-[50%_60%] brightness-[1.45] sm:object-[50%_52%] sm:brightness-[1.7]",
     href: MENU_PAGE_PATHS.menu,
     link: "Voir le menu",
   },
