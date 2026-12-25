@@ -5,22 +5,17 @@ import {
   FORMULE_MIDI_UNAVAILABLE_LABEL,
   isFormuleMidiOffer,
 } from "../data/formuleMidiAvailability";
-import { describedContent } from "../data/formulesComposition";
+import { FORMULE_POSTER_COMPOSITION, describedContent } from "../data/formulesComposition";
 import { FORMULE_IMAGE_SIZE, FORMULE_IMAGE_SIZE_BY_ID, FORMULES_PROMOS_OLD_PRICE_MAD } from "../data/formulesPromos";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { useFormuleMidiState, type FormuleMidiState } from "../hooks/useFormuleMidiAvailable";
 import { mediaImageSrcSet } from "../lib/media";
+import { CARD_LIST, CARD_SIDE, CARD_TITLE, DishDescription, InCartBadge, PriceBlock, QuantityControls, cardShell } from "./cardParts";
 import { dishImage, formatPriceDH } from "./menuDisplay";
 import { dishAnchorId } from "./menuSearch";
 import { useDishAdd } from "./useDishAdd";
 
-/**
- * Ratio du cadre doré = Solo/Duo/Family (909×1024). Classe en dur pour Tailwind JIT.
- * Doit rester aligné avec FORMULE_CARD_FRAME dans formulesPromos.ts.
- */
-const FORMULE_FRAME_ASPECT = "aspect-[909/1024]";
-
-/** Largeurs servies pour les affiches de /media/ (demi-écran de téléphone à affiche agrandie, écrans 1x à 3x). */
+/** Largeurs servies pour les affiches de /media/ (vignette à affiche agrandie, écrans 1x à 3x). */
 const FORMULE_IMAGE_WIDTHS = [360, 540, 750, 960] as const;
 
 const posterAlt = (item: YumloMenuItem) =>
@@ -90,21 +85,10 @@ function PosterDialog({ item, onClose }: { item: YumloMenuItem; onClose: () => v
   );
 }
 
-/*
- * Carte = l'affiche dans un cadre vert #0b3025 à filet doré #bda064, les contrôles posés dans son coin
- * inférieur droit (libre sur toutes les affiches : textes en haut, logo en bas au centre). Le nom et le prix
- * se lisent sur l'affiche ; ils restent dans le HTML pour les lecteurs d'écran et les moteurs.
- */
+/** Affichage seulement : « 4 nems », « 25 cl » ne se coupent pas après le chiffre. */
+const keepQuantity = (text: string) => text.replace(/(\d) /g, "$1\u00a0");
 
-/** Ronds « + » / « − » : dessin de 26 à 30 px ; la zone tactile (36 à 40 px) déborde sans prendre de place. */
-const roundBtn =
-  "group/btn -m-[5px] grid h-9 w-9 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#dfbe6e] md:h-10 md:w-10";
-const round = "grid h-[26px] w-[26px] place-items-center rounded-full transition-transform group-active/btn:scale-95 md:h-[30px] md:w-[30px]";
-
-/** Prix de la carte, comme sur la maquette : « 139 » ; les centimes seulement s'il y en a. */
-const cardPrice = (mad: string) => formatPriceDH(mad).replace(/,00$/, "");
-
-/** Carte : affiche entière dans son cadre, « + » (et « − », quantité) dans le coin ; nom et prix non affichés. */
+/** Carte de /menu (cardParts) avec l'affiche entière, agrandie au toucher, et la composition (« Voir plus » si elle est longue). */
 function FormuleCard({
   item,
   highlighted,
@@ -135,63 +119,60 @@ function FormuleCard({
 
   return (
     <li id={dishAnchorId(item.id)} className="min-w-0 scroll-mt-8 touch-manipulation">
-      <article
-        className={`relative rounded-xl border border-[#bda064] bg-[#0b3025] p-1.5 shadow-[0_4px_10px_-6px_rgba(0,36,27,0.4)] transition-shadow duration-500 motion-reduce:transition-none ${
-          highlighted ? "ring-2 ring-kaytori-gold" : ""
-        }`}
-      >
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => onZoom(item)}
-            aria-label={`Agrandir l'affiche ${item.name}`}
-            className={`relative block w-full cursor-zoom-in rounded-[5px] outline-none focus-visible:ring-2 focus-visible:ring-kaytori-gold ${FORMULE_FRAME_ASPECT}`}
-          >
-            <Poster
-              item={item}
-              eager={eager}
-              sizes="(min-width: 580px) 250px, 46vw"
-              className="absolute inset-0 h-full w-full rounded-[5px] object-contain object-center"
-            />
-          </button>
-          {canOrder ? (
-            <div
-              className={`absolute bottom-[2px] right-[2px] flex flex-col items-center rounded-full border p-px md:flex-row ${
-                inCart > 0 ? "gap-px border-[#bda064] bg-[#0b3025]/95 md:gap-1" : "border-transparent"
-              }${midiUnknown ? " midi-when-open" : ""}`}
+      <article className={`${cardShell(highlighted)} h-full min-h-[7.8rem] md:min-h-[9.3rem]`}>
+        <div className="relative z-[1] flex min-w-0 flex-1 gap-2 py-2 pl-2 pr-0.5 md:gap-3 md:pr-1.5">
+          <div className="relative shrink-0 self-start">
+            <button
+              type="button"
+              onClick={() => onZoom(item)}
+              aria-label={`Agrandir l'affiche ${item.name}`}
+              className="block cursor-zoom-in rounded-[0.8rem] outline-none focus-visible:ring-2 focus-visible:ring-kaytori-green/50"
             >
-              {inCart > 0 ? (
-                <>
-                  <button type="button" onClick={removeOne} aria-label={`Retirer une unité de ${item.name} du panier`} className={roundBtn}>
-                    <span className={`${round} text-[#dfbe6e]`} aria-hidden>
-                      <svg viewBox="0 0 20 20" className="h-[14px] w-[14px]">
-                        <path d="M3 10h14" stroke="currentColor" strokeWidth="2.1" fill="none" />
-                      </svg>
-                    </span>
-                  </button>
-                  <span
-                    key={inCart}
-                    className="pointer-events-none relative min-w-[1.1rem] text-center font-sans text-[0.82rem] font-bold leading-[1.1] tabular-nums text-[#f5e9d1] motion-safe:animate-badge-pop md:text-[0.95rem]"
-                    aria-label={`${inCart} au panier`}
-                  >
-                    {inCart}
-                  </span>
-                </>
-              ) : null}
-              <button
-                type="button"
-                onClick={handleAdd}
-                aria-haspopup={needsPicker ? "dialog" : undefined}
-                aria-label={`Ajouter ${item.name} au panier`}
-                className={roundBtn}
-              >
-                <span className={`${round} bg-[#dfbe6e] text-[#12382b] shadow-[0_0_0_1.5px_#0b3025,0_3px_8px_rgba(0,0,0,0.45)]`} aria-hidden>
-                  <svg viewBox="0 0 20 20" className="h-[14px] w-[14px]">
-                    <path d="M10 3v14M3 10h14" stroke="currentColor" strokeWidth="2.1" fill="none" />
-                  </svg>
-                </span>
-              </button>
+              <Poster
+                item={item}
+                eager={eager}
+                sizes="(min-width: 768px) 114px, (min-width: 375px) 94px, 84px"
+                className="h-auto w-[84px] rounded-[0.8rem] min-[375px]:w-[94px] md:w-[114px]"
+              />
+            </button>
+            {inCart > 0 ? <InCartBadge key={inCart} count={inCart} /> : null}
+          </div>
+          {/* Le nom part toujours du haut de l'affiche, quelle que soit la longueur du texte. */}
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h3 className={CARD_TITLE}>{item.name}</h3>
+            {/* 4 lignes au plus : toutes les cartes ont la hauteur de la Formule Solo ; box : nombre de pièces. */}
+            <div className={FORMULE_POSTER_COMPOSITION[item.id] ? "pl-0.5" : undefined}>
+              <DishDescription
+                text={keepQuantity(FORMULE_POSTER_COMPOSITION[item.id]?.items.join(", ") ?? item.description.trim())}
+                maxLines={4}
+                full="line-clamp-4"
+                collapsed="line-clamp-2 min-[375px]:line-clamp-3"
+              />
             </div>
+          </div>
+        </div>
+
+        <div className={CARD_SIDE}>
+          {/* Comme sur /menu ; le prix ne s'étire pas quand le texte est très long. */}
+          {oldPrice ? (
+            <p className="sr-only">
+              Ancien prix : <s>{formatPriceDH(oldPrice)}</s> DH
+            </p>
+          ) : null}
+          {/* Grande zone tactile, comme sur /menu ; pour le clavier, seuls « − » / « + » comptent. */}
+          <div onClick={canOrder && !midiUnknown ? handleAdd : undefined} className="flex max-h-[5.1rem] md:max-h-[6.6rem] w-full flex-1">
+            <PriceBlock price={formatPriceDH(item.priceMAD)} />
+          </div>
+          {canOrder ? (
+            <QuantityControls
+              inCart={inCart}
+              onAdd={handleAdd}
+              onRemove={removeOne}
+              opensDialog={needsPicker}
+              addLabel={`Ajouter ${item.name} au panier`}
+              removeLabel={`Retirer une unité de ${item.name} du panier`}
+              className={midiUnknown ? " midi-when-open" : ""}
+            />
           ) : null}
           {showBlocked ? (
             <button
@@ -199,28 +180,19 @@ function FormuleCard({
               disabled
               aria-disabled="true"
               aria-label={`${item.name} : ${FORMULE_MIDI_UNAVAILABLE_LABEL}`}
-              className={`absolute bottom-[5px] right-[5px] w-[3.4rem] cursor-not-allowed rounded-lg border border-white/25 bg-[#5a635e] px-0.5 py-1 text-center font-sans text-[0.62rem] max-[359px]:w-[3.05rem] max-[359px]:text-[0.56rem] font-medium leading-[1.2] text-white [text-wrap:balance] md:w-[5.6rem] md:text-[0.74rem]${midiUnknown ? " midi-when-closed" : ""}`}
+              className={`my-1.5 w-[4.5rem] cursor-not-allowed rounded-lg bg-[#5a635e] px-1 py-1 text-center font-sans text-[0.64rem] font-medium leading-[1.2] text-white [text-wrap:balance]${midiUnknown ? " midi-when-closed" : ""}`}
             >
               {FORMULE_MIDI_UNAVAILABLE_LABEL}
             </button>
           ) : null}
         </div>
-        <h3 className="sr-only">{item.name}</h3>
-        <p className="sr-only">
-          {oldPrice ? (
-            <span>
-              Ancien prix : <s>{cardPrice(oldPrice)}</s>
-            </span>
-          ) : null}
-          <span>{cardPrice(item.priceMAD)} DH</span>
-        </p>
       </article>
       {variantModal}
     </li>
   );
 }
 
-/** Formules d'une section, deux par ligne sur tous les écrans ; un toucher sur l'affiche l'agrandit. */
+/** Formules d'une section, disposées comme les plats de /menu ; un toucher sur l'affiche l'agrandit. */
 export function FormulesGrid({
   items,
   highlightId,
@@ -236,7 +208,7 @@ export function FormulesGrid({
   const closeZoom = useRef(() => setZoomed(null)).current;
   return (
     <>
-      <ul className="grid list-none grid-cols-2 gap-2.5 min-[375px]:gap-3 md:gap-5">
+      <ul className={CARD_LIST}>
         {items.map((item, i) => (
           <FormuleCard
             key={item.id}

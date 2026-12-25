@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SITE } from "../src/config/site";
+import { SITE, whatsappHref } from "../src/config/site";
 import { FORMULE_MIDI_SCHEDULE_HINT } from "../src/data/formuleMidiAvailability";
 import { menuForPage } from "../src/data/menuPages";
 import { getMenu } from "../src/data/menuSource";
@@ -52,6 +52,10 @@ describe("page d'accueil : structure", () => {
     const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
     expect(header).not.toContain("Commander");
     expect(header).toContain("Kaytôri Sushi");
+    // Même barre que /menu : signature dorée et bouton WhatsApp du restaurant, avant le menu ☰.
+    expect(header).toContain("Sushi · Wok · Thaï");
+    expect(header.split(`href="${whatsappHref()}" target="_blank" rel="noopener noreferrer"`)).toHaveLength(2);
+    expect(header.indexOf("WhatsApp")).toBeLessThan(header.indexOf('aria-label="Ouvrir la navigation"'));
     for (const s of HOME_SECTIONS) expect(header.split(`href="#${s.id}"`)).toHaveLength(3); // barre + panneau mobile
     // Panneau mobile : « Localisation » ouvre directement Google Maps.
     const maps = [...header.matchAll(/<a [^>]*>Localisation/g)].map((m) => m[0]);

@@ -239,7 +239,7 @@ async function midi() {
     const twins = await p.evaluate(`document.querySelectorAll(".midi-when-open,.midi-when-closed").length`);
     check(`midi ${state} : script de tête`, (await p.evaluate(`document.documentElement.dataset.midi`)) === state);
     check(`midi ${state} : cartes actives après hydratation`, (state === "open" ? after === 0 : after > 0) && twins === 0, { after, twins });
-    if (state === "closed") check("midi closed : horaire dans le coin de l'affiche, sans masquer le prix ni le logo", await p.evaluate(`[...document.querySelectorAll('#root li button[disabled]')].every(b=>{const r=b.getBoundingClientRect(),i=b.closest("li").querySelector("img").getBoundingClientRect();return r.left>i.left+0.58*i.width&&r.right<i.right&&r.bottom<i.bottom&&r.top>i.top+0.42*i.height})`));
+    if (state === "closed") check("midi closed : horaire sous le prix, à la place du « + », dans la carte", await p.evaluate(`[...document.querySelectorAll('#root li button[disabled]')].every(b=>{const r=b.getBoundingClientRect(),li=b.closest("li"),c=li.getBoundingClientRect(),d=li.querySelector(".bg-gold-price").getBoundingClientRect();return r.top>=d.bottom&&r.left>=li.querySelector("h3").parentElement.getBoundingClientRect().right&&r.right<=c.right&&r.bottom<=c.bottom&&!li.querySelector('[aria-label^="Ajouter"]')})`));
     check(`midi ${state} : aucune erreur`, p.errors.length === 0, p.errors);
     await p.s("Network.setBlockedURLs", { urls: ["*/assets/App-*.js", "*/assets/formules-*.js"] });
     await p.goto("/formules?sans-react");
@@ -560,7 +560,7 @@ async function m04Pages() {
 
 /** Grille : deux cartes par ligne, affiches entières, prix, boutons, sans débordement, aux largeurs demandées. */
 async function m04Grid() {
-  const money = (n) => `${Number(n).toFixed(2).replace(".", ",").replace(",00", "")} DH`;
+  const money = (n) => Number(n).toFixed(2).replace(".", ",");
   const widths = [320, 360, 375, 390, 430, 768, 1024, 1440];
   await Promise.all(widths.map(async (w) => {
     const p = await open("/formules", { view: [w, w < 700 ? 844 : 900, w < 700 ? 2 : 1, w < 1024], at: LUNCH });
@@ -570,36 +570,32 @@ async function m04Grid() {
       [banner.h, banner.a].every((e) => Math.abs((e.l + e.r) / 2 - banner.page / 2) < 1 && e.t >= banner.s.t && e.b <= banner.s.b) && banner.h.b < banner.a.t && banner.a.h >= 44, banner);
     const heights = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)`;
     const before = await p.evaluate(heights);
-    const plusAt = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>{const a=e.getBoundingClientRect(),b=e.querySelector('[aria-label^="Ajouter"]').getBoundingClientRect();return[b.left-a.left,b.top-a.top]})`;
-    const plusBefore = await p.evaluate(plusAt);
     // Une unité de chaque formule sans choix : état le plus chargé de la carte (« − », « + », pastille).
     await p.evaluate(`document.querySelectorAll('li[id^="plat-"] button[aria-label^="Ajouter"]:not([aria-haspopup])').forEach(b=>b.click())`);
     await p.evaluate(`Promise.all([...document.querySelectorAll('li[id^="plat-"] img')].map(i=>{i.loading="eager";return i.complete||new Promise(r=>{i.onload=i.onerror=r})}))`);
     await sleep(300);
     const cards = await p.evaluate(`[...document.querySelectorAll("main section")].flatMap((s,k)=>[...s.querySelectorAll('li[id^="plat-"]')].map((e,i)=>{
       const b=x=>{const r=x.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height}};
-      const im=e.querySelector("img"),price=e.querySelector("p"),plus=e.querySelector('[aria-label^="Ajouter"]'),minus=e.querySelector('[aria-label^="Retirer"]');
-      const hidden=x=>{const r=x.getBoundingClientRect(),c=getComputedStyle(x);return r.width<=1&&r.height<=1&&c.overflow==="hidden"&&c.display!=="none"&&c.visibility!=="hidden"},ctl=plus.parentElement;
-      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],fit:getComputedStyle(im).objectFit,name:e.querySelector("h3").textContent,price:price.lastElementChild.textContent,old:price.querySelector("s")?.textContent??null,hidden:hidden(price)&&hidden(e.querySelector("h3")),ctl:b(ctl),plus:b(plus),minus:minus&&b(minus)}}))`);
+      const im=e.querySelector("img"),price=e.querySelector(".bg-gold-price"),h=e.querySelector("h3"),plus=e.querySelector('[aria-label^="Ajouter"]'),minus=e.querySelector('[aria-label^="Retirer"]'),text=h.parentElement;
+      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],name:h.textContent,price:price.firstElementChild.textContent,priceBox:b(price),h:b(h),text:b(text),size:Math.min(...[...text.querySelectorAll("p")].map(x=>parseFloat(getComputedStyle(x).fontSize))),cutOff:[h,...text.querySelectorAll("p:not([aria-hidden])")].some(x=>x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+3),more:[...text.querySelectorAll("button")].some(x=>x.textContent==="Voir plus"),plus:b(plus),minus:minus&&b(minus)}}))`);
     check(`formules ${w} px : ${formules.length} cartes, noms et prix du catalogue, dans l'ordre`, cards.length === formules.length && cards.every((c, i) => c.id === formules[i].id && c.name === formules[i].name && c.price === money(formules[i].price)), cards.map((c) => [c.id, c.name, c.price]));
-    check(`formules ${w} px : deux cartes par ligne, de même taille`, cards.every((c, i) => {
-      const pair = cards[c.i % 2 ? i - 1 : i + 1];
-      const alone = !pair || pair.k !== c.k;
-      const sameRow = alone || (Math.abs(pair.card.t - c.card.t) < 1 && Math.abs(pair.card.w - c.card.w) < 1 && Math.abs(pair.card.h - c.card.h) < 1);
-      return sameRow && (c.i % 2 === 0 ? c.card.l < w / 2 : c.card.l >= w / 2) && Math.abs(c.card.w - cards[0].card.w) < 1;
+    const columns = w < 1024 ? 1 : 2;
+    check(`formules ${w} px : ${columns} carte${columns > 1 ? "s" : ""} par ligne, comme /menu, de même largeur`, cards.every((c, i) => {
+      const next = cards[i + 1];
+      const sameRow = !!next && next.k === c.k && Math.abs(next.card.t - c.card.t) < 1;
+      const expected = columns === 2 && c.i % 2 === 0 && !!next && next.k === c.k;
+      return sameRow === expected && (!sameRow || Math.abs(next.card.h - c.card.h) < 1) && Math.abs(c.card.w - cards[0].card.w) < 1;
     }));
-    check(`formules ${w} px : affiches entières, chargées, proportions gardées, vide < 3 %`, cards.every((c) => c.fit === "contain" && c.nat[0] > 0 && Math.abs(c.img.w / c.img.h / (c.nat[0] / c.nat[1]) - 1) < 0.03), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
+    check(`formules ${w} px : affiches entières, chargées, proportions gardées, vide < 3 %`, cards.every((c) => c.nat[0] > 0 && Math.abs(c.img.w / c.img.h / (c.nat[0] / c.nat[1]) - 1) < 0.03), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
     check(`formules ${w} px : affiche sous 45 % de la hauteur d'écran`, cards.every((c) => c.img.h < 0.45 * (w < 700 ? 844 : 900)), cards[0].img);
     const after = await p.evaluate(heights);
     check(`formules ${w} px : même hauteur de carte avec ou sans quantité`, before.length === after.length && before.every((h, i) => Math.abs(h - after[i]) < 0.5), { before, after });
-    check(`formules ${w} px : nom et prix non affichés mais accessibles, cadre seul autour de l'affiche`, cards.every((c) => c.hidden && c.card.b - c.img.b <= 8 && c.img.t - c.card.t <= 8), cards.map((c) => [c.hidden, c.card.b - c.img.b]));
-    if (w >= 768) check(`formules ${w} px : cartes compactes (≤ 260 px, 350 avant M04-R1)`, cards.every((c) => c.card.w <= 260), cards[0].card);
-    // Affiches : textes et prix dans les 42 % du haut, logo en bas entre 38 et 62 % de la largeur.
-    const clear = (c) => c.ctl.t > c.img.t + 0.42 * c.img.h && c.ctl.l > c.img.l + 0.58 * c.img.w;
-    const inside = (a, c) => a.l > c.l && [c.r - a.r, c.b - a.b].every((d) => d >= 1.5 && d <= 3); // à quelques pixels de l'angle
-    check(`formules ${w} px : contrôles dans le coin de l'affiche, sans masquer ses textes ni son logo ; boutons ≥ 36 px`, cards.every((c) => inside(c.ctl, c.img) && clear(c) && c.plus.w >= 36 && c.plus.h >= 36 && (!c.minus || c.minus.h >= 36)), cards.filter((c) => !inside(c.ctl, c.img) || !clear(c)).map((c) => [c.id, c.ctl, c.img]));
-    const plusAfter = await p.evaluate(plusAt);
-    check(`formules ${w} px : le « + » ne bouge pas quand la quantité apparaît`, plusBefore.every((v, i) => Math.abs(v[0] - plusAfter[i][0]) < 1 && Math.abs(v[1] - plusAfter[i][1]) < 1));
+    check(`formules ${w} px : affiche, texte, prix alignés sans chevauchement ; texte entier ou « Voir plus », ≥ 11 px`, cards.every((c) => c.img.r < c.text.l && c.h.t - c.img.t >= 0 && c.h.t - c.img.t < 5 && c.text.r <= c.priceBox.l && Math.abs(c.priceBox.t - c.card.t) < 2 && Math.abs(c.priceBox.r - c.card.r) < 2 && c.text.b <= c.card.b && c.img.b <= c.card.b && c.size >= 11 && c.cutOff === c.more), cards.map((c) => [c.id, c.img, c.text, c.priceBox, c.size, c.cutOff, c.more]));
+    const heightsShown = cards.map((c) => c.card.h);
+    check(`formules ${w} px : toutes les cartes à la même hauteur (Formule Solo), ≤ 150 px`, Math.max(...heightsShown) - Math.min(...heightsShown) < 1 && heightsShown[0] <= 150, cards.map((c) => [c.id, c.card.h]));
+    const opened = await p.evaluate(`(async()=>{const b=[...document.querySelectorAll('li[id^="plat-"] button')].filter(x=>x.textContent==="Voir plus");b.forEach(x=>x.click());await new Promise(r=>setTimeout(r,200));const cut=[...document.querySelectorAll('li[id^="plat-"] p:not([aria-hidden])')].filter(x=>x.className.includes("text-[0.76rem]")&&x.scrollHeight>x.clientHeight+3).length;const over=document.documentElement.scrollWidth>innerWidth;[...document.querySelectorAll('li[id^="plat-"] button')].filter(x=>x.textContent==="Voir moins").forEach(x=>x.click());await new Promise(r=>setTimeout(r,200));return{n:b.length,cut,over,back:[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)}})()`);
+    check(`formules ${w} px : « Voir plus » montre toute la composition, « Voir moins » referme`, opened.cut === 0 && !opened.over && (w > 390 || opened.n > 0) && opened.back.every((h, i) => Math.abs(h - heightsShown[i]) < 1), opened);
+    check(`formules ${w} px : « + » et « − » sous le prix, dans la carte, ≥ 36 px`, cards.every((c) => c.plus.t >= c.priceBox.b && c.plus.t - c.priceBox.b < 12 && c.plus.b <= c.card.b && c.plus.r <= c.card.r && (c.minus ? c.minus.l >= c.text.r - 2 : Math.abs(c.plus.l + c.plus.r - c.priceBox.l - c.priceBox.r) < 3) && c.plus.w >= 36 && c.plus.h >= 36 && (!c.minus || (c.minus.h >= 36 && Math.abs(c.minus.t - c.plus.t) < 1 && c.minus.r <= c.plus.l))), cards.map((c) => [c.id, c.plus, c.minus, c.priceBox]));
     check(`formules ${w} px : ni débordement ni rangée défilante, aucune erreur`, (await p.evaluate(`document.documentElement.scrollWidth<=innerWidth&&![...document.querySelectorAll("main *")].some(e=>/auto|scroll/.test(getComputedStyle(e).overflowX))`)) && p.errors.length === 0, p.errors);
     await p.shot(`formules-${w}`);
     await p.close();
@@ -617,6 +613,21 @@ async function m04Grid() {
 
 /** Bannières de /menu et /formules : même composant, donc mêmes mesures et mêmes styles à chaque largeur. */
 async function m04Banner() {
+  // Accueil : même barre que /menu (logo, nom, signature, WhatsApp, hauteur, fond), « ☰ » à droite de WhatsApp.
+  await Promise.all([320, 375, 390, 768, 1024, 1440].map(async (w) => {
+    const read = `(()=>{const h=document.querySelector("header"),r=e=>{const b=e.getBoundingClientRect();return[b.left,b.top,b.width,b.height].map(x=>Math.round(x*10)/10)},st=(e,k)=>k.map(x=>getComputedStyle(e)[x]),home=h.querySelector('a[href="/"]'),name=home.nextElementSibling.children[0],tag=home.nextElementSibling.children[1],wa=h.querySelector('a[href*="whatsapp"]'),f=["fontFamily","fontSize","fontWeight","color","letterSpacing"];
+      const range=e=>{const g=document.createRange();g.selectNodeContents(e);return r(g)};
+      return{same:JSON.stringify([Math.round(h.getBoundingClientRect().height),st(h,["backgroundColor"]),r(home),range(name),st(name,f),range(tag),st(tag,f),r(wa).slice(1),st(wa,[...f,"borderColor","borderRadius"]),wa.href]),name:name.textContent,fits:name.scrollWidth<=name.clientWidth,tagRight:range(tag)[0]+range(tag)[2],wa:r(wa),burger:(b=>b.getClientRects().length?r(b):null)(h.querySelector("button[aria-expanded]")),over:document.documentElement.scrollWidth>innerWidth}})()`;
+    const [a, b] = await Promise.all(["/", "/menu"].map(async (path) => {
+      const p = await open(path, { view: [w, w < 700 ? 844 : 900, 1, w < 1024] });
+      const r = await p.evaluate(read);
+      await p.close();
+      return r;
+    }));
+    check(`accueil ${w} px : en-tête identique à celui de /menu`, a.same === b.same, [a.same, b.same]);
+    check(`accueil ${w} px : marque entière, WhatsApp${w < 1024 ? " à gauche du menu ☰" : ", navigation sans ☰"}, sans chevauchement ni débordement`,
+      a.fits && !a.over && a.tagRight <= a.wa[0] && (w < 1024 ? !!a.burger && a.wa[0] + a.wa[2] <= a.burger[0] && a.burger[2] >= 40 && a.burger[3] >= 44 && a.burger[0] + a.burger[2] <= w : !a.burger), a);
+  }));
   await Promise.all([320, 375, 390, 768, 1024, 1440].map(async (w) => {
     const p = await open("/menu", { view: [w, w < 700 ? 844 : 900, 1, w < 1024] });
     const read = `(()=>{const s=document.querySelector("#menu-titre,#formules-titre").closest("section"),h=s.querySelector("h1,h2"),a=s.querySelector("a"),st=(e,k)=>{const c=getComputedStyle(e);return k.map(x=>c[x])},r=e=>{const b=e.getBoundingClientRect();return[b.top,b.height]},c=e=>{const b=e.getBoundingClientRect();return Math.abs((b.left+b.right)/2-document.documentElement.clientWidth/2)<1};

@@ -1,17 +1,19 @@
-/**
- * Cadres des cartes formules : même ratio extérieur pour toutes les sections ;
- * affiches en object-contain (pas de recadrage).
- */
+/** Cartes de /formules : même fiche que /menu, affiche entière, composition complète. */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CartProvider } from "../src/cart/CartContext";
-import { FORMULE_CARD_FRAME, FORMULES_PROMOS_ITEMS, FORMULES_PROMOS_OLD_PRICE_MAD } from "../src/data/formulesPromos";
+import { FORMULES_PROMOS_ITEMS, FORMULES_PROMOS_OLD_PRICE_MAD } from "../src/data/formulesPromos";
+import { FORMULE_POSTER_COMPOSITION } from "../src/data/formulesComposition";
+import { menuForPage } from "../src/data/menuPages";
+import { getMenu } from "../src/data/menuSource";
+import { CARD_LIST } from "../src/menu/cardParts";
 import { FormulesGrid } from "../src/menu/FormulesGrid";
+import { formatPriceDH } from "../src/menu/menuDisplay";
 import type { YumloMenuItem } from "../src/data/yumloMenu";
 
 const duo = FORMULES_PROMOS_ITEMS.find((it) => it.id === "formule-duo")!;
 const zen = FORMULES_PROMOS_ITEMS.find((it) => it.id === "formule-zen-box")!;
-/** Affiche Midi simulée (ratio différent) : même cadre que Duo. */
+/** Formule Midi simulée. */
 const midi: YumloMenuItem = {
   id: "formule-midi",
   category: "Formule Midi",
@@ -44,34 +46,53 @@ vi.mock("../src/hooks/useFormuleMidiAvailable", async () => {
   return { useFormuleMidiState: () => (isFormuleMidiAvailableAt() ? "open" : "closed") };
 });
 
-describe("FormulesGrid : cadre unique", () => {
-  it("expose le même ratio de cadre que Solo/Duo/Family pour Duo, Midi et Promo", () => {
-    expect(FORMULE_CARD_FRAME).toEqual({ width: 909, height: 1024 });
+/** Texte lisible d'une carte : sans balises, espaces insécables ramenés à des espaces. */
+const text = (html: string) =>
+  html.replace(/<!-- -->/g, "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/[\s\u00a0]+/g, " ").trim();
+
+describe("FormulesGrid : fiches de /menu", () => {
+  it("affiche entière, jamais recadrée, agrandissable", () => {
     const html = renderGrid([duo, midi, zen]);
-    const frames = [...html.matchAll(/aspect-\[909\/1024\]/g)];
-    expect(frames).toHaveLength(3);
-    expect(html).toContain("object-contain");
-    expect(html).not.toMatch(/object-cover/);
+    expect(html.match(/aria-label="Agrandir l&#x27;affiche /g)).toHaveLength(3);
+    expect(html).not.toMatch(/object-cover|aspect-\[/);
   });
 
-  it("deux cartes par ligne à toutes les largeurs, sans carrousel ; bouton d'ajout conservé", () => {
+  it("une carte par ligne, deux dès 1024 px, comme /menu ; bouton d'ajout conservé", () => {
     const html = renderGrid([duo, midi]);
     expect(html).toContain('aria-label="Ajouter Formule Duo au panier"');
-    const list = html.match(/<ul class="([^"]*)"/)![1];
-    expect(list).toMatch(/(^| )grid( |$)/);
-    expect(list.match(/\S*grid-cols-\S+/g)).toEqual(["grid-cols-2"]);
+    expect(html.match(/<ul class="([^"]*)"/)![1]).toBe(CARD_LIST);
     expect(html).not.toMatch(/carrousel|overflow-x-auto/);
   });
 
-  it("nom et prix hors écran mais dans le HTML ; ancien prix barré seulement s'il existe dans les données", () => {
-    const html = renderGrid([duo, zen]).replace(/<!-- -->/g, "");
-    const [duoCard, zenCard] = html.split('<li id="plat-').slice(1);
-    expect(duoCard).toMatch(/<h3 class="sr-only">Formule Duo<\/h3>/);
-    expect(duoCard).toContain(">279 DH</span>");
+  it("nom et prix affichés ; ancien prix barré seulement s'il existe dans les données", () => {
+    const [duoCard, zenCard] = renderGrid([duo, zen]).split('<li id="plat-').slice(1);
+    expect(duoCard).toMatch(/<h3 class="font-display[^"]*">Formule Duo<\/h3>/);
+    expect(text(duoCard)).toContain("279,00 DH");
     expect(duoCard).not.toContain("<s>");
-    expect(zenCard).toContain(">109 DH</span>");
+    expect(text(zenCard)).toContain("109,00 DH");
     expect(FORMULES_PROMOS_OLD_PRICE_MAD[zen.id]).toBe("134.00");
-    expect(zenCard).toContain("<s>134</s>");
+    expect(zenCard).toContain("<s>134,00</s>");
+  });
+
+  it("catalogue publié : 20 formules, chacune avec sa composition complète (ou son nombre de pièces) et son prix", () => {
+    const items = menuForPage(getMenu(), "formules").items;
+    expect(items).toHaveLength(20);
+    const cards = renderGrid(items).split('<li id="plat-').slice(1);
+    expect(cards).toHaveLength(20);
+    cards.forEach((card, i) => {
+      const item = items[i];
+      const shown = text(card);
+      expect(shown).toContain(item.name);
+      expect(shown).toContain(`${formatPriceDH(item.priceMAD)} DH`);
+      const poster = FORMULE_POSTER_COMPOSITION[item.id];
+      if (!poster) return expect(shown).toContain(item.description);
+      expect(shown).not.toMatch(/personnes?\b/); // retiré des cartes à la demande du client
+      expect(shown).toContain(poster.items.join(", "));
+    });
+    // Sans composition sur leur affiche : seulement les box, au nombre de pièces.
+    const rest = items.filter((it) => !FORMULE_POSTER_COMPOSITION[it.id]);
+    expect(rest).toHaveLength(10);
+    for (const it of rest) expect(it.description).toMatch(/^\d+ pièces$/);
   });
 
   it("autorise la carte midi à 17h inclus Casablanca", async () => {

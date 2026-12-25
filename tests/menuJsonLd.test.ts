@@ -52,10 +52,12 @@ describe.each(["menu", "formules"] as const)("JSON-LD de /%s", (pageId) => {
     }
   });
 
-  it.runIf(pageId === "formules")("composition des affiches : seulement des formules sans description ; aucun texte alternatif incomplet", () => {
+  it.runIf(pageId === "formules")("composition des affiches : toutes les formules hors box ; le menu, s'il décrit la formule, dit la même chose", () => {
     const { html } = rendered;
-    const undescribed = menu.items.filter((i) => i.formuleSectionId && !i.description.trim()).map((i) => i.id);
-    expect(Object.keys(FORMULE_POSTER_COMPOSITION).sort()).toEqual(undescribed.sort());
+    const formules = menu.items.filter((i) => i.formuleSectionId);
+    const withPoster = formules.filter((i) => !/^\d+ pièces$/.test(i.description));
+    expect(Object.keys(FORMULE_POSTER_COMPOSITION).sort()).toEqual(withPoster.map((i) => i.id).sort());
+    for (const i of withPoster) if (i.description.trim()) expect(FORMULE_POSTER_COMPOSITION[i.id].people).toBe(i.description);
     expect(html).not.toMatch(/alt="Affiche [^"]* : ,/);
     expect(html).toContain('alt="Affiche Formule Thaï : 1 soupe dégustation, 1 Coca 25 cl, 1 salade Exotic Chicken, 1 wok poulet, 2 nems, 99,00 DH"');
   });

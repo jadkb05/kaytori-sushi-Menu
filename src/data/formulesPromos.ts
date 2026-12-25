@@ -190,14 +190,8 @@ export const FORMULES_PROMOS_OLD_PRICE_MAD: Readonly<Record<string, string>> = {
   "formule-spring-box": "278.00",
 };
 
-/**
- * Cadre extérieur unique des cartes formules (référence visuelle Solo / Duo / Family).
- * Toutes les sections (Midi, Promos, …) utilisent ce ratio ; l'affiche reste en object-contain.
- */
-export const FORMULE_CARD_FRAME = { width: 909, height: 1024 } as const;
-
 /** Repli de dimensions HTML si une affiche n'a pas d'entrée dans FORMULE_IMAGE_SIZE_BY_ID. */
-export const FORMULE_IMAGE_SIZE = FORMULE_CARD_FRAME;
+export const FORMULE_IMAGE_SIZE = { width: 909, height: 1024 } as const;
 
 /** Dimensions intrinsèques des affiches (fichiers d'origine) — pour width/height HTML / CLS uniquement. */
 export const FORMULE_IMAGE_SIZE_BY_ID: Readonly<Record<string, { width: number; height: number }>> = {

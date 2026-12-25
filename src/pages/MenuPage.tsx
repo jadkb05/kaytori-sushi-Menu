@@ -1,12 +1,10 @@
 import { Fragment, Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BrandLogo } from "../components/BrandLogo";
 import { CartAnnouncer } from "../cart/CartAnnouncer";
 import { CartBar } from "../components/CartBar";
-import { WhatsAppIcon } from "../components/Icons";
 import { MenuFooter } from "../components/MenuFooter";
 import { MenuSearch } from "../components/MenuSearch";
 import { ReassuranceBand } from "../components/ReassuranceBand";
-import { SITE, whatsappHref } from "../config/site";
+import { SiteHeaderBar } from "../components/SiteHeader";
 import { FORMULE_MIDI_SCHEDULE_HINT, isFormuleMidiOffer } from "../data/formuleMidiAvailability";
 import { isFormuleCarouselCategory } from "../data/formulesPromos";
 import { MENU_PAGE_PATHS, menuForPage, pageOfItem, type MenuPageId } from "../data/menuPages";
@@ -14,17 +12,15 @@ import type { MenuSnapshot } from "../data/menuSource";
 import { menuCategoryDisplayMode, menuCategoryPcsHeadings } from "../data/menuRows";
 import { groupItemsForMenuTab } from "../data/menuTabSections";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
+import { CARD_LIST } from "../menu/cardParts";
 import { DishRow } from "../menu/DishRow";
 import { FormulesGrid } from "../menu/FormulesGrid";
-import { ArrowIcon, Seigaiha } from "../home/HomeDecor";
+import { ArrowIcon } from "../home/HomeDecor";
 import { HERO_PHOTO } from "../home/homeContent";
 import { useMenu } from "../menu/MenuProvider";
 import { categoryAnchorId, categoryDisplayTitle, formuleSectionSubtitle } from "../menu/menuDisplay";
 import { otherPageUrl, resolveDishDeepLink, resolveMenuDeepLink } from "../menu/menuDeepLinks";
 import { dishAnchorId, type SearchMatch } from "../menu/menuSearch";
-
-/** Colonne de /formules : deux cartes d'environ 255 px sur tablette et ordinateur. */
-const FORMULES_WIDTH = "max-w-[580px]";
 
 /** Durée de la mise en évidence d'un plat trouvé par la recherche (ms). */
 const HIGHLIGHT_MS = 2400;
@@ -142,7 +138,13 @@ const MenuSections = memo(function MenuSections({
             <span className="flex items-baseline gap-2">
               <span className="min-w-0">{categoryDisplayTitle(category)}</span>
               <span className="ml-auto shrink-0 whitespace-nowrap font-sans text-[0.68rem] font-medium uppercase tracking-[0.14em] text-kaytori-muted">
-                {items.length} plat{items.length !== 1 ? "s" : ""}
+                {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
+                  `${items.length} ${/^box\b/i.test(category) ? "box" : `formule${items.length !== 1 ? "s" : ""}`}`
+                ) : (
+                  <>
+                    {items.length} plat{items.length !== 1 ? "s" : ""}
+                  </>
+                )}
               </span>
             </span>
             {sectionSubtitle ? (
@@ -157,11 +159,11 @@ const MenuSections = memo(function MenuSections({
               {FORMULE_MIDI_SCHEDULE_HINT}
             </p>
           ) : null}
-          {/* Formules (/formules) : cartes compactes, deux par ligne ; plats (/menu) : cartes en liste. */}
+          {/* Même fiche sur les deux pages ; les formules (/formules) ont leur affiche et leur composition. */}
           {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
             <FormulesGrid items={items} highlightId={highlightId} eagerPosters={sectionIndex === 0 ? 2 : 0} />
           ) : (
-            <ul className="grid list-none grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
+            <ul className={CARD_LIST}>
               {groups.map((g, gi) => (
                 <Fragment key={`${category}-${g.title || "all"}-${gi}`}>
                   {g.title ? (
@@ -433,41 +435,9 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
   return (
     <div className="min-h-dvh bg-kaytori-page">
       <header ref={headerRef} className="sticky top-0 z-30 isolate bg-home-night">
-        {/* Même habillage que l'en-tête de la vitrine : vert profond + seigaiha en fondu à droite. */}
-        <Seigaiha className="right-0 top-0 -z-10 h-full w-[55%] [mask-image:linear-gradient(to_left,black,transparent)]" opacity={0.4} />
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-2.5 px-3 sm:gap-3 sm:px-6">
-          {/* Logo : retour à la page d'accueil du restaurant (/). */}
-          <a
-            href="/"
-            aria-label="Accueil Kaytôri Sushi"
-            className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-kaytori-gold/70"
-          >
-            <BrandLogo size={36} className="ring-1 ring-kaytori-gold/30" />
-          </a>
-          <div className="min-w-0 flex-1 leading-none">
-            <Brand className="truncate font-display text-[1.1rem] font-semibold tracking-tight text-kaytori-cream">
-              {SITE.nameAccent} Sushi
-            </Brand>
-            <p className="mt-1.5 whitespace-nowrap font-sans text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-kaytori-gold/85">
-              Sushi · Wok · Thaï
-            </p>
-          </div>
+        <SiteHeaderBar Brand={Brand}>
           <MenuSearch menu={fullMenu} headerHeight={headerHeight} onSelect={onSearchSelect} />
-          <a
-            href={whatsappHref()}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-kaytori-gold/40 px-3.5 font-sans text-[0.8rem] font-semibold text-kaytori-goldLight transition-colors hover:border-kaytori-gold/70 active:bg-white/10 sm:min-h-[40px] sm:px-4 sm:text-[0.85rem]"
-            aria-label={`WhatsApp ${SITE.phoneMobileDisplay} (nouvel onglet)`}
-          >
-            <WhatsAppIcon className="h-[18px] w-[18px] shrink-0" />
-            <span className="max-[359px]:sr-only">WhatsApp</span>
-          </a>
-        </div>
-        <div
-          className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-kaytori-gold/55 to-transparent"
-          aria-hidden
-        />
+        </SiteHeaderBar>
       </header>
 
       <ReassuranceBand />
@@ -478,7 +448,7 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
         <nav className="border-b border-kaytori-black/[0.06] bg-[#fbf8f1]" aria-label="Catégories du menu">
           <ul
             ref={navRef}
-            className={`relative mx-auto flex ${page === "menu" ? "max-w-5xl" : FORMULES_WIDTH} list-none gap-5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 sm:px-6 [&::-webkit-scrollbar]:hidden`}
+            className="relative mx-auto flex max-w-5xl list-none gap-5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 sm:px-6 [&::-webkit-scrollbar]:hidden"
           >
             {SECTIONS.map(({ category }) => {
               const isActive = category === active;
@@ -518,7 +488,7 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
 
       <main
         id="contenu-principal"
-        className={`mx-auto ${page === "menu" ? "max-w-5xl" : FORMULES_WIDTH} px-3 pb-12 pt-4 sm:px-6`}
+        className="mx-auto max-w-5xl px-3 pb-12 pt-4 sm:px-6"
       >
         <div className="space-y-8">
           <MenuSections menu={menu} sections={sections} highlightId={highlightId} />
