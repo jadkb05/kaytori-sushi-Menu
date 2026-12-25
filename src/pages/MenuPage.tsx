@@ -21,10 +21,14 @@ import { DesktopCoverBanner } from "../menu/DesktopCoverBanner";
 import { DishRow } from "../menu/DishRow";
 import { FormulesGrid } from "../menu/FormulesGrid";
 import { ArrowIcon, Seigaiha } from "../home/HomeDecor";
+import { HERO_PHOTO } from "../home/homeContent";
 import { useMenu } from "../menu/MenuProvider";
 import { categoryAnchorId, categoryDisplayTitle, formuleSectionSubtitle } from "../menu/menuDisplay";
 import { otherPageUrl, resolveDishDeepLink, resolveMenuDeepLink } from "../menu/menuDeepLinks";
 import { dishAnchorId, type SearchMatch } from "../menu/menuSearch";
+
+/** Colonne de /formules : deux cartes d'environ 255 px sur tablette et ordinateur. */
+const FORMULES_WIDTH = "max-w-[580px]";
 
 /** Durée de la mise en évidence d'un plat trouvé par la recherche (ms). */
 const HIGHLIGHT_MS = 2400;
@@ -73,17 +77,56 @@ function MenuCover() {
   );
 }
 
-/** Passage discret d'une page à l'autre : la seule navigation ajoutée entre /menu et /formules. */
-function OtherPageLink({ page }: { page: MenuPageId }) {
-  const [href, label] = page === "menu" ? [MENU_PAGE_PATHS.formules, "Formules et promotions"] : [MENU_PAGE_PATHS.menu, "Voir le menu"];
+/** /menu : passage discret vers les formules, sous la couverture. */
+function FormulesLink() {
   return (
-    <a
-      href={href}
-      className="group inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 font-sans text-[0.9rem] font-semibold text-kaytori-green outline-none transition-colors hover:text-kaytori-greenDark focus-visible:ring-2 focus-visible:ring-kaytori-green/50"
-    >
-      <span className="border-b border-kaytori-gold/70 pb-0.5">{label}</span>
-      <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-    </a>
+    <div className="flex flex-col items-center bg-kaytori-page py-1">
+      <a
+        href={MENU_PAGE_PATHS.formules}
+        className="group inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 font-sans text-[0.9rem] font-semibold text-kaytori-green outline-none transition-colors hover:text-kaytori-greenDark focus-visible:ring-2 focus-visible:ring-kaytori-green/50"
+      >
+        <span className="border-b border-kaytori-gold/70 pb-0.5">Formules et promotions</span>
+        <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+      </a>
+    </div>
+  );
+}
+
+/** /formules : bannière (photo de l'accueil, préchargée dans formules/index.html), titre et retour au menu. */
+function FormulesBanner() {
+  return (
+    <section aria-labelledby="formules-titre" className="relative isolate overflow-hidden bg-home-night">
+      <img
+        src={HERO_PHOTO.src}
+        srcSet={HERO_PHOTO.srcSet}
+        sizes="(min-width: 400px) 100vw, 400px"
+        width={HERO_PHOTO.width}
+        height={HERO_PHOTO.height}
+        alt=""
+        fetchPriority="high"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_60%] sm:object-[50%_52%]"
+      />
+      {/* Filtre : assombrit toute la photo, un peu plus derrière le texte. */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_48%_75%_at_50%_45%,rgba(4,15,10,0.6),rgba(4,15,10,0.1))]" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-home-night/30 via-transparent to-home-night/40" />
+      <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 px-4 py-8 text-center sm:min-h-[260px] sm:gap-5 lg:min-h-[300px]">
+        <h1
+          id="formules-titre"
+          className="font-display text-[clamp(1.65rem,7.6vw,2.1rem)] font-bold leading-tight tracking-tight text-kaytori-cream [text-shadow:0_2px_16px_rgba(0,0,0,0.75)] sm:text-[2.7rem] lg:text-[3.1rem]"
+        >
+          Formules et promotions
+        </h1>
+        <span aria-hidden className="h-px w-20 bg-gradient-to-r from-transparent via-kaytori-gold to-transparent sm:w-28" />
+        <a
+          href={MENU_PAGE_PATHS.menu}
+          className="group inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-kaytori-gold/80 bg-home-night px-6 font-sans text-[0.95rem] font-semibold text-kaytori-goldLight shadow-[0_10px_24px_-12px_rgba(0,0,0,0.9)] outline-none transition-colors hover:border-kaytori-gold hover:bg-home-velvet focus-visible:ring-2 focus-visible:ring-kaytori-goldLight"
+        >
+          Voir le menu
+          <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        </a>
+      </div>
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-kaytori-gold/70 to-transparent" />
+    </section>
   );
 }
 
@@ -450,20 +493,13 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
       {/* Couverture : bannière fixe sur PC / tablette ; carrousel (photos de l'admin) sur mobile. */}
       {page === "menu" ? <MenuCover /> : null}
 
-      <div className="flex flex-col items-center bg-kaytori-page py-1">
-        {page === "formules" ? (
-          <h1 className="px-3 pt-5 text-center font-display text-[1.6rem] font-bold leading-tight tracking-tight text-kaytori-black sm:pt-7 sm:text-[2.1rem]">
-            Formules et promotions
-          </h1>
-        ) : null}
-        <OtherPageLink page={page} />
-      </div>
+      {page === "menu" ? <FormulesLink /> : <FormulesBanner />}
 
       <div ref={stickyRef} className="sticky top-14 z-20 shadow-[0_6px_16px_-10px_rgba(10,15,13,0.25)]">
         <nav className="border-b border-kaytori-black/[0.06] bg-[#fbf8f1]" aria-label="Catégories du menu">
           <ul
             ref={navRef}
-            className={`relative mx-auto flex ${page === "menu" ? "max-w-5xl" : "max-w-3xl"} list-none gap-5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 sm:px-6 [&::-webkit-scrollbar]:hidden`}
+            className={`relative mx-auto flex ${page === "menu" ? "max-w-5xl" : FORMULES_WIDTH} list-none gap-5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 sm:px-6 [&::-webkit-scrollbar]:hidden`}
           >
             {SECTIONS.map(({ category }) => {
               const isActive = category === active;
@@ -503,7 +539,7 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
 
       <main
         id="contenu-principal"
-        className={`mx-auto ${page === "menu" ? "max-w-5xl" : "max-w-3xl"} px-3 pb-12 pt-4 sm:px-6`}
+        className={`mx-auto ${page === "menu" ? "max-w-5xl" : FORMULES_WIDTH} px-3 pb-12 pt-4 sm:px-6`}
       >
         <div className="space-y-8">
           <MenuSections menu={menu} sections={sections} highlightId={highlightId} />

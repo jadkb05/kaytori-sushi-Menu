@@ -12,7 +12,7 @@ Pages HTML (build multi-pages Vite) :
   `/#formules-midi`, `/#promos`, `/#menu-cat-…` sont redirigés vers la bonne page, avec leur ancre.
 - `/menu` (`menu/index.html` → `src/main.tsx`) : menu digital, panier et commande WhatsApp
   (réécriture dans `vercel.json`, reproduite en dev / preview par `vite.config.ts`). Commence par Starters.
-- `/formules` (`formules/index.html` → `src/formules/main.tsx`) : formules et promotions, deux cartes par ligne.
+- `/formules` (`formules/index.html` → `src/formules/main.tsx`) : formules et promotions : bannière, puis deux cartes par ligne.
   Même application, même menu et même panier que `/menu` ; `src/data/menuPages.ts` répartit les catégories entre
   les deux pages d'après l'identifiant de section des formules. Les anciens liens `/menu#menu-cat-formules-midi`,
   `/menu#promos`, `/menu#plat-<formule>`… sont renvoyés vers `/formules` par le navigateur (un fragment

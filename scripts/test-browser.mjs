@@ -499,6 +499,8 @@ async function m04Pages() {
     check(`accueil ${view} : « Menu » et « Formules et promotions », côte à côte, entiers et visibles`,
       hero.a.length === 2 && m.t === "Menu" && m.h === "/menu" && f.t === "Formules et promotions" && f.h === "/formules" &&
       Math.abs(m.top - f.top) < 2 && m.r < f.l && f.r <= hero.w && f.b <= hero.vh && m.fit && f.fit, hero);
+    if (view === "mobile") check("accueil mobile : boutons équilibrés, de même hauteur, centrés, avec de l'air sur les côtés",
+      Math.abs(m.b - m.top - (f.b - f.top)) < 1 && f.r - f.l < 1.75 * (m.r - m.l) && Math.abs(m.l - (hero.w - f.r)) < 2 && m.l >= 16, hero);
     await h.click(byText('main a[href="/formules"]', "Formules et promotions"));
     check(`accueil ${view} : le bouton ouvre /formules`, await h.until(`location.pathname==="/formules"&&${VISIBLE_DISHES}===${COUNTS["/formules"]}`));
     await h.close();
@@ -542,6 +544,10 @@ async function m04Grid() {
   const widths = [320, 360, 375, 390, 430, 768, 1024, 1440];
   await Promise.all(widths.map(async (w) => {
     const p = await open("/formules", { view: [w, w < 700 ? 844 : 900, w < 700 ? 2 : 1, w < 1024], at: LUNCH });
+    const banner = await p.evaluate(`(()=>{const s=document.querySelector("h1").closest("section"),r=e=>{const b=e.getBoundingClientRect();return{l:b.left,r:b.right,t:b.top,b:b.bottom,h:b.height}},i=s.querySelector("img"),a=s.querySelector("a"),h=document.querySelector("h1");return{s:r(s),h:r(h),a:r(a),href:a.getAttribute("href"),t:h.textContent,line:parseFloat(getComputedStyle(h).lineHeight),img:i.complete&&i.naturalWidth,page:document.documentElement.clientWidth}})()`); // page : largeur sans barre de défilement
+    check(`formules ${w} px : bannière pleine largeur, titre sur une ligne et bouton centrés, hauteur ≤ 310 px`,
+      banner.img > 0 && banner.s.l === 0 && banner.s.r === banner.page && banner.s.h <= 310 && banner.t === "Formules et promotions" && banner.href === "/menu" && banner.h.h < 1.5 * banner.line &&
+      [banner.h, banner.a].every((e) => Math.abs((e.l + e.r) / 2 - banner.page / 2) < 1 && e.t >= banner.s.t && e.b <= banner.s.b) && banner.h.b < banner.a.t && banner.a.h >= 44, banner);
     // Une unité de chaque formule sans choix : état le plus chargé de la carte (« − », « + », pastille).
     await p.evaluate(`document.querySelectorAll('li[id^="plat-"] button[aria-label^="Ajouter"]:not([aria-haspopup])').forEach(b=>b.click())`);
     await p.evaluate(`Promise.all([...document.querySelectorAll('li[id^="plat-"] img')].map(i=>{i.loading="eager";return i.complete||new Promise(r=>{i.onload=i.onerror=r})}))`);
@@ -560,6 +566,7 @@ async function m04Grid() {
     }));
     check(`formules ${w} px : affiches entières, chargées, proportions gardées, vide < 3 %`, cards.every((c) => c.fit === "contain" && c.nat[0] > 0 && Math.abs(c.img.w / c.img.h / (c.nat[0] / c.nat[1]) - 1) < 0.03), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
     check(`formules ${w} px : affiche sous 45 % de la hauteur d'écran`, cards.every((c) => c.img.h < 0.45 * (w < 700 ? 844 : 900)), cards[0].img);
+    if (w >= 768) check(`formules ${w} px : cartes compactes (≤ 260 px, 350 avant M04-R1)`, cards.every((c) => c.card.w <= 260), cards[0].card);
     const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
     const inside = (a, c) => a.l >= c.l && a.r <= c.r && a.b <= c.b;
     check(`formules ${w} px : prix sur une ligne, boutons ≥ 36 px, rien ne se chevauche`, cards.every((c) => c.pr.h < 34 && c.plus.w >= 36 && c.plus.h >= 36 && inside(c.pr, c.card) && [c.plus, c.minus].filter(Boolean).every((x) => inside(x, c.card) && apart(x, c.pr))), cards.filter((c) => c.pr.h >= 34 || !apart(c.plus, c.pr) || (c.minus && !apart(c.minus, c.pr))).map((c) => [c.id, c.pr, c.plus, c.minus]));

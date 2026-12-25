@@ -60,18 +60,18 @@ function Hero() {
             />
           </h1>
           <div
-            className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 motion-safe:animate-hero-rise max-sm:mt-7 max-sm:flex-nowrap max-sm:gap-x-2.5 lg:mt-9"
+            className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 motion-safe:animate-hero-rise max-sm:mt-7 max-sm:flex-nowrap max-sm:justify-center max-sm:gap-x-3 lg:mt-9"
             style={{ animationDelay: "260ms" }}
           >
             <OrderLink
-              className="min-h-[52px] px-8 text-[1rem] max-sm:flex-auto max-sm:whitespace-nowrap max-sm:px-3 max-sm:text-[clamp(0.8rem,3.6vw,0.98rem)]"
+              className="min-h-[52px] px-8 text-[1rem] max-sm:min-h-[48px] max-sm:min-w-[clamp(5.75rem,30vw,8rem)] max-sm:whitespace-nowrap max-sm:px-4 max-sm:text-[clamp(0.8rem,3.6vw,0.92rem)]"
               icon={null}
             >
               Menu
             </OrderLink>
             <a
               href={FORMULES_PATH}
-              className={`inline-flex min-h-[52px] items-center justify-center rounded-full border border-home-lantern/60 bg-home-night/30 px-7 font-sans text-[0.98rem] text-white backdrop-blur-[3px] transition-colors hover:border-home-lantern hover:text-home-lanternSoft max-sm:flex-auto max-sm:whitespace-nowrap max-sm:px-3 max-sm:text-[clamp(0.8rem,3.6vw,0.98rem)] ${focusRing} focus-visible:ring-offset-home-night`}
+              className={`inline-flex min-h-[52px] items-center justify-center rounded-full border border-home-lantern/60 bg-home-night/30 px-7 font-sans text-[0.98rem] text-white backdrop-blur-[3px] transition-colors hover:border-home-lantern hover:text-home-lanternSoft max-sm:min-h-[48px] max-sm:whitespace-nowrap max-sm:px-4 max-sm:text-[clamp(0.8rem,3.6vw,0.92rem)] ${focusRing} focus-visible:ring-offset-home-night`}
             >
               Formules et promotions
             </a>
