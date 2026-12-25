@@ -161,15 +161,6 @@ export function ScooterIcon({ className = "" }: { className?: string }) {
   );
 }
 
-export function BagIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
-      <path d="M4.5 6.5h11l-.8 10.5h-9.4L4.5 6.5Z" />
-      <path d="M7.5 8.5V5.5a2.5 2.5 0 0 1 5 0v3" />
-    </svg>
-  );
-}
-
 export function ArrowIcon({ className = "" }: { className?: string }) {
   return (
     <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>

@@ -7,6 +7,7 @@
  */
 import { isFormuleMidiOffer } from "../data/formuleMidiAvailability";
 import { isFormuleCarouselCategory } from "../data/formulesPromos";
+import { MENU_PAGE_PATHS, menuForPage, type MenuPageId } from "../data/menuPages";
 import type { MenuSnapshot } from "../data/menuSource";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { categoryAnchorId } from "./menuDisplay";
@@ -72,4 +73,22 @@ export function resolveDishDeepLink(hash: string, menu: MenuSnapshot): string | 
   const key = menuDeepLinkFromHash(hash);
   if (!key.startsWith(dishAnchorId(""))) return null;
   return menu.items.find((it) => dishAnchorId(it.id) === key)?.id ?? null;
+}
+
+/**
+ * Ancre d'un contenu affiché sur l'autre page (ancien lien « /menu#menu-cat-formules-midi »…) : adresse
+ * de cette page avec la même ancre, sinon null. Un fragment n'est jamais envoyé au serveur : la
+ * redirection se fait dans le navigateur.
+ */
+export function otherPageUrl(hash: string, menu: MenuSnapshot, page: MenuPageId): string | null {
+  const other: MenuPageId = page === "menu" ? "formules" : "menu";
+  const otherMenu = menuForPage(menu, other);
+  if (!resolveMenuDeepLink(hash, otherMenu) && !resolveDishDeepLink(hash, otherMenu)) return null;
+  return `${MENU_PAGE_PATHS[other]}#${menuDeepLinkFromHash(hash)}`;
+}
+
+/** Toutes les ancres de /formules : liens courts, sections, formules (script de tête de /menu). */
+export function formulesAnchors(menu: MenuSnapshot): string[] {
+  const { categories, items } = menuForPage(menu, "formules");
+  return [...MENU_DEEP_LINKS, ...categories.map(categoryAnchorId), ...items.map((it) => dishAnchorId(it.id).toLowerCase())];
 }

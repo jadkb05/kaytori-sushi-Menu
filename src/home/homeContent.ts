@@ -7,8 +7,11 @@
  * ci-dessous correspondent toujours au menu statique.
  */
 
-/** Menu digital (destination de tous les boutons « Commander »). */
+/** Menu digital (destination des boutons « Menu » et « Commander »). */
 export const MENU_PATH = "/menu";
+
+/** Page des formules et promotions. */
+export const FORMULES_PATH = "/formules";
 
 export type ResponsiveImage = {
   src: string;
@@ -133,7 +136,7 @@ export const FEATURED_DISHES: readonly FeaturedDish[] = [
   },
 ];
 
-/** Accès directs aux sections formules du menu (liens profonds existants, cf. menuDeepLinks.ts). */
+/** Accès directs aux sections de la page des formules (liens profonds existants, cf. menuDeepLinks.ts). */
 export const MENU_SHORTCUTS = [
   {
     hash: "formules-midi",

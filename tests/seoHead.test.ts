@@ -1,6 +1,7 @@
 /**
- * SEO-02 : <head> des deux pages HTML (présent dans le HTML initial, sans JavaScript) et données
- * structurées JSON-LD. index.html = page d'accueil (/), menu/index.html = menu digital (/menu).
+ * SEO-02 : <head> des trois pages HTML (présent dans le HTML initial, sans JavaScript) et données
+ * structurées JSON-LD. index.html = page d'accueil (/), menu/index.html = menu digital (/menu),
+ * formules/index.html = formules et promotions (/formules).
  * Valeurs = informations confirmées par le restaurant ; rien d'inventé
  * (pas de code postal, pas d'avis, pas de priceRange, pas de réservation).
  */
@@ -79,6 +80,36 @@ describe("<head> du menu (/menu) : title, description, canonical", () => {
 
   it("le Restaurant n'est déclaré qu'une fois, sur la page d'accueil (le JSON-LD du menu est ajouté au build, cf. menuJsonLd.test.ts)", () => {
     expect(menuHtml).not.toContain("application/ld+json");
+  });
+});
+
+describe("<head> de /formules : propre à la page", () => {
+  const formulesHtml = readFileSync(new URL("../formules/index.html", import.meta.url), "utf8");
+  const formules = headOf(formulesHtml);
+
+  it("title et description distincts de l'accueil et du menu, sans promesse non confirmée", () => {
+    expect(formules.titles).toEqual(["Formules et promotions — Kaytôri Sushi Casablanca"]);
+    expect(formules.titles[0].length).toBeLessThanOrEqual(60);
+    const descriptions = [home, menu, formules].map((p) => p.meta("name", "description"));
+    expect(new Set(descriptions).size).toBe(3);
+    expect(descriptions[2].length).toBeLessThanOrEqual(160);
+    expect(descriptions[2].toLowerCase()).not.toMatch(/livraison (rapide|gratuite|offerte)|gratuit|réserv|meilleur|n°1/);
+  });
+
+  it("canonical, Open Graph et Twitter de /formules ; indexable ; entrée dédiée", () => {
+    expect(formules.tags("link").filter((l) => l.rel === "canonical")).toEqual([{ rel: "canonical", href: `${SITE_URL}formules` }]);
+    expect(formules.meta("property", "og:url")).toBe(`${SITE_URL}formules`);
+    expect(formules.meta("property", "og:title")).toBe(formules.titles[0]);
+    expect(formules.meta("name", "twitter:title")).toBe(formules.titles[0]);
+    expect(formules.meta("name", "twitter:description")).toBe(formules.meta("property", "og:description"));
+    expect(formules.meta("property", "og:image")).toBe(OG_IMAGE);
+    expect(formulesHtml).not.toMatch(/noindex|kaytori\.com\/menu/);
+    expect(formulesHtml).toContain('<script type="module" src="/src/formules/main.tsx"></script>');
+  });
+
+  it("même script d'ouverture (haut de page, zoom, ancres) que /menu", () => {
+    const opening = (page: string) => page.match(/<script>([\s\S]*?)<\/script>/)![1];
+    expect(opening(formulesHtml)).toBe(opening(menuHtml));
   });
 });
 
@@ -177,7 +208,7 @@ describe("JSON-LD (HTML initial)", () => {
     expect(r.name).toBe("KAYTÔRI SUSHI");
     expect(r.url).toBe(SITE_URL);
     expect(r.menu).toBe(MENU_URL);
-    expect(r.hasMenu).toEqual({ "@id": `${MENU_URL}#menu` });
+    expect(r.hasMenu).toEqual([{ "@id": `${MENU_URL}#menu` }, { "@id": `${SITE_URL}formules#menu` }]);
     expect(r.image).toBe(HOME_OG_IMAGE);
     expect(r.telephone).toBe("+212520026824");
     expect(r.servesCuisine).toEqual(["Sushi", "Japonaise", "Thaïlandaise", "Asiatique"]);

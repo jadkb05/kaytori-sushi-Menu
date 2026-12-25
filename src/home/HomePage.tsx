@@ -5,7 +5,7 @@ import { useCurrentYear } from "../lib/hydration";
 import { isPrerendered } from "../lib/mountPage";
 import { HomeHeader, OrderLink } from "./HomeHeader";
 import { ArrowIcon, ChefHatIcon, Eyebrow, LeafIcon, ScooterIcon, SeigaihaLines, WaveDivider } from "./HomeDecor";
-import { FEATURED_DISHES, HERO_MOBILE_PHOTO, HERO_PHOTO, HERO_TITLE_IMAGE, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, STORY_PHOTOS, dishMenuHref, type FeaturedDish } from "./homeContent";
+import { FEATURED_DISHES, FORMULES_PATH, HERO_MOBILE_PHOTO, HERO_PHOTO, HERO_TITLE_IMAGE, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, STORY_PHOTOS, dishMenuHref, type FeaturedDish } from "./homeContent";
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-home-lantern focus-visible:ring-offset-2";
 
@@ -67,13 +67,13 @@ function Hero() {
               className="min-h-[52px] px-8 text-[1rem] max-sm:flex-auto max-sm:whitespace-nowrap max-sm:px-3 max-sm:text-[clamp(0.8rem,3.6vw,0.98rem)]"
               icon={null}
             >
-              Commander
+              Menu
             </OrderLink>
             <a
-              href="#restaurant"
+              href={FORMULES_PATH}
               className={`inline-flex min-h-[52px] items-center justify-center rounded-full border border-home-lantern/60 bg-home-night/30 px-7 font-sans text-[0.98rem] text-white backdrop-blur-[3px] transition-colors hover:border-home-lantern hover:text-home-lanternSoft max-sm:flex-auto max-sm:whitespace-nowrap max-sm:px-3 max-sm:text-[clamp(0.8rem,3.6vw,0.98rem)] ${focusRing} focus-visible:ring-offset-home-night`}
             >
-              Découvrir le restaurant
+              Formules et promotions
             </a>
           </div>
         </div>
@@ -250,7 +250,7 @@ function Specialties() {
   );
 }
 
-/** Invitation au menu : le bouton principal et les accès directs aux formules (liens profonds existants). */
+/** Invitation au menu : le bouton principal et les accès directs aux sections de /formules. */
 function MenuInvite() {
   return (
     <section aria-labelledby="carte-title" className="border-t border-home-lantern/40 bg-home-washi py-20 text-home-ink sm:py-28">
@@ -271,7 +271,7 @@ function MenuInvite() {
           </div>
         </div>
 
-        {/* Bandeau vert : accès directs aux formules et promos du menu. */}
+        {/* Bandeau vert : accès directs aux formules et promos (/formules). */}
         <div className="relative isolate overflow-hidden rounded-[20px] border border-home-lantern/45 bg-home-night px-5 py-7 text-white shadow-[0_36px_70px_-36px_rgba(8,41,31,0.8)] sm:px-9 sm:py-10 lg:col-span-6 lg:col-start-7">
           <SeigaihaLines className="inset-y-0 right-0 -z-10 w-2/3 [mask-image:linear-gradient(to_left,black,transparent)]" opacity={0.16} />
           <h3 className="text-center font-sans text-[0.9rem] font-medium uppercase tracking-[0.28em] text-home-lantern">Accès direct</h3>
@@ -279,7 +279,7 @@ function MenuInvite() {
             {MENU_SHORTCUTS.map((s) => (
               <li key={s.hash} className="border-b border-white/15 last:border-0">
                 <a
-                  href={`${MENU_PATH}#${s.hash}`}
+                  href={`${FORMULES_PATH}#${s.hash}`}
                   className={`group flex min-h-[76px] items-center justify-between gap-5 py-4 ${focusRing} focus-visible:ring-offset-home-night`}
                 >
                   <span>
@@ -443,7 +443,7 @@ function HomeFooter() {
   );
 }
 
-/** Page d'accueil du restaurant (/). Toute commande passe par le menu digital (/menu). */
+/** Page d'accueil du restaurant (/). Toute commande passe par le menu digital (/menu et /formules). */
 export function HomePage() {
   // Lien direct vers une section (/#infos…) : le navigateur s'en charge si la page est prérendue ;
   // sinon (développement) elle est rendue après son défilement natif.

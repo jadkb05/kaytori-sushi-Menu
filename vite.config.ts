@@ -2,16 +2,17 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
 /**
- * Pages HTML : `/` (page d'accueil du restaurant), `/menu` (menu digital) et 404.html (URL inconnue).
- * En dev et en preview, même réécriture que vercel.json : /menu sert menu/index.html
+ * Pages HTML : `/` (page d'accueil du restaurant), `/menu` (menu digital), `/formules` (formules et promotions) et 404.html (URL inconnue).
+ * En dev et en preview, même réécriture que vercel.json : /menu sert menu/index.html, /formules sert formules/index.html
  * (sinon Vite servirait l'accueil pour ce chemin).
  */
-const MENU_HTML_PATHS = /^\/menu\/?$/;
+const MENU_HTML_PATHS = /^\/(menu|formules)\/?$/;
 
 function menuHtmlRewrites(): Plugin {
   const rewrite = (req: { url?: string }, _res: unknown, next: () => void) => {
     const [pathname, query] = (req.url ?? "").split("?");
-    if (MENU_HTML_PATHS.test(pathname)) req.url = `/menu/index.html${query ? `?${query}` : ""}`;
+    const page = pathname.match(MENU_HTML_PATHS)?.[1];
+    if (page) req.url = `/${page}/index.html${query ? `?${query}` : ""}`;
     next();
   };
   return {
@@ -71,6 +72,7 @@ export default defineConfig(({ isSsrBuild }) => ({
       input: {
         home: "index.html",
         menu: "menu/index.html",
+        formules: "formules/index.html",
         notFound: "404.html",
       },
     },

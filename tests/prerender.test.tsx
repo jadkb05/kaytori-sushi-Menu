@@ -1,5 +1,5 @@
 /**
- * HTML prérendu de / et /menu (src/entry-server.tsx) : contenu complet sans JavaScript, tiré du menu
+ * HTML prérendu de /, /menu et /formules (src/entry-server.tsx) : contenu complet sans JavaScript, tiré du menu
  * publié (src/data/menu.json), et scripts de tête conformes aux règles de l'application.
  * Le résultat final dans dist/ et l'hydratation sont vérifiés par `npm run test:browser`.
  */
@@ -8,22 +8,19 @@ import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { SITE } from "../src/config/site";
 import { casablancaLocalToUtc, isFormuleMidiAvailableAt, isFormuleMidiOffer } from "../src/data/formuleMidiAvailability";
+import { menuForPage } from "../src/data/menuPages";
 import { getMenu } from "../src/data/menuSource";
 import { renderPages } from "../src/entry-server";
 import { legacyMenuUrl } from "../src/home/legacyMenuHash";
 import { categoryAnchorId, categoryDisplayTitle, formatPriceDH, lowestPriceMAD } from "../src/menu/menuDisplay";
-import { LEGACY_HASH_SCRIPT, MIDI_FLAG_SCRIPT } from "../src/prerender/headScripts";
+import { formulesAnchors, otherPageUrl } from "../src/menu/menuDeepLinks";
+import { LEGACY_HASH_SCRIPT, MIDI_FLAG_SCRIPT, movedAnchorsScript } from "../src/prerender/headScripts";
 
 const decode = (s: string) =>
   s.replace(/<!--.*?-->/g, "").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\u00a0/g, " ");
 const text = (html: string) => decode(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
-const [home, menuPage] = ["index.html", "menu/index.html"].map((f) => renderPages().find((p) => p.file === f)!);
-const menu = getMenu();
-/** HTML de la carte de chaque plat, par identifiant. */
-const cards = new Map(
-  menuPage.html.split(/(?=<li id="plat-)/).slice(1).map((c) => [c.match(/^<li id="plat-([^"]+)"/)![1], c]),
-);
-
+const pages = renderPages();
+const home = pages.find((p) => p.file === "index.html")!;
 describe("accueil prérendu", () => {
   it("nom, type de restaurant, ville, coordonnées, horaires et lien vers la carte", () => {
     const t = text(home.html);
@@ -39,9 +36,16 @@ describe("accueil prérendu", () => {
   });
 });
 
-describe("menu prérendu", () => {
+describe.each(["menu", "formules"] as const)("/%s prérendu", (pageId) => {
+  const menuPage = pages.find((p) => p.file === `${pageId}/index.html`)!;
+  const menu = menuForPage(getMenu(), pageId);
+  /** HTML de la carte de chaque plat, par identifiant. */
+  const cards = new Map(
+    menuPage.html.split(/(?=<li id="plat-)/).slice(1).map((c) => [c.match(/^<li id="plat-([^"]+)"/)![1], c]),
+  );
+
   it("chaque plat publié est présent exactement une fois, sous sa catégorie", () => {
-    expect(menu.items.length).toBeGreaterThan(200);
+    expect(menu.items).toHaveLength(pageId === "menu" ? 254 : 20);
     expect([...menuPage.html.matchAll(/<li id="plat-([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(menu.items.map((i) => i.id).sort());
     const h2 = [...menuPage.html.matchAll(/<h2 id="heading-([^"]+)"[^>]*>(.*?)<\/h2>/g)].map((m) => [m[1], text(m[2])]);
     const shown = menu.categories.filter((c) => menu.items.some((i) => i.category === c));
@@ -59,7 +63,7 @@ describe("menu prérendu", () => {
     }
   });
 
-  it("aucun texte invisible dans le HTML livré (copies de mesure réservées au navigateur)", () => {
+  it.runIf(pageId === "menu")("aucun texte invisible dans le HTML livré (copies de mesure réservées au navigateur)", () => {
     expect(menuPage.html).not.toMatch(/<p[^>]*class="[^"]*\binvisible\b/);
     const withText = menu.items.find((i) => i.description.length > 60 && !i.formuleSectionId)!;
     expect(decode(cards.get(withText.id)!).split(withText.description.trim())).toHaveLength(2);
@@ -72,7 +76,7 @@ describe("menu prérendu", () => {
     levels.slice(1).forEach((l, i) => expect(l - levels[i]).toBeLessThanOrEqual(1));
   });
 
-  it("Formule Midi : les deux états, un seul affiché selon html[data-midi]", () => {
+  it.runIf(pageId === "formules")("Formule Midi : les deux états, un seul affiché selon html[data-midi]", () => {
     const midi = menu.items.filter(isFormuleMidiOffer);
     expect(midi.length).toBeGreaterThan(0);
     for (const item of midi) {
@@ -136,7 +140,7 @@ describe("scripts de tête = règles de l'application", () => {
     for (const at of ["2026-10-31T12:00:00Z", "2026-11-01T12:00:00Z"]) expect(flagAt(new Date(at))).toBe("closed");
   });
 
-  it.each(["", "#", "#formules-midi", "#Formules-Midi", "#promos", "#menu-cat-special-roll", "#infos", "#%E0%A4%A"])(
+  it.each(["", "#", "#formules-midi", "#Formules-Midi", "#promos", "#menu-cat-box-promotion", "#menu-cat-special-roll", "#infos", "#%E0%A4%A"])(
     "ancien lien « /%s » : même redirection que legacyMenuUrl",
     (hash) => {
       let target: string | null = null;
@@ -144,6 +148,37 @@ describe("scripts de tête = règles de l'application", () => {
       expect(target).toBe(legacyMenuUrl(hash));
     },
   );
+});
+
+describe("anciens liens « /menu#… » vers une formule déplacée", () => {
+  const script = movedAnchorsScript(formulesAnchors(getMenu()));
+  const run = (hash: string, search = "") => {
+    let target: string | null = null;
+    runInNewContext(script, { location: { hash, search, replace: (u: string) => (target = u) } });
+    return target;
+  };
+
+  it.each(["#menu-cat-formules-solo-duo-family", "#menu-cat-formules-midi", "#menu-cat-box-promotion", "#formules-midi", "#promos", "#plat-formule-duo", "#Formules-Midi"])(
+    "/menu%s → même ancre sur /formules, avant l'affichage",
+    (hash) => {
+      expect(run(hash)).toBe(`/formules${hash.toLowerCase()}`);
+      expect(otherPageUrl(hash, getMenu(), "menu")).toBe(run(hash));
+      expect(run(hash, "?utm_source=qr")).toBe(`/formules?utm_source=qr${hash.toLowerCase()}`);
+    },
+  );
+
+  it("toutes les autres ancres, et /menu sans ancre, restent sur /menu", () => {
+    const { categories, items } = menuForPage(getMenu(), "menu");
+    for (const hash of ["", "#", "#%E0%A4%A", "#inconnu", ...categories.map((c) => `#${categoryAnchorId(c)}`), ...items.map((it) => `#plat-${it.id}`)]) {
+      expect(run(hash), hash).toBeNull();
+      expect(otherPageUrl(hash, getMenu(), "menu"), hash).toBeNull();
+    }
+  });
+
+  it("chaque section et chaque ancre a sa cible dans le HTML de /formules", () => {
+    const { html } = pages.find((p) => p.file === "formules/index.html")!;
+    for (const a of formulesAnchors(getMenu()).filter((a) => /^(menu-cat|plat)-/.test(a))) expect(html).toContain(`id="${a}"`);
+  });
 });
 
 describe("page 404", () => {

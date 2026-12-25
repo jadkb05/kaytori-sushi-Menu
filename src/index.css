@@ -60,7 +60,7 @@
 }
 
 /*
- * /menu prérendu : l'heure du visiteur est inconnue au build. Les cartes Formule Midi contiennent les
+ * /formules prérendu : l'heure du visiteur est inconnue au build. Les cartes Formule Midi contiennent les
  * deux états ; le script de tête pose html[data-midi] et seul le bon est affiché. Après l'hydratation,
  * React n'en rend plus qu'un.
  */

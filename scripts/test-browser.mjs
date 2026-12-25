@@ -61,7 +61,7 @@ const send = (method, params = {}, sessionId) =>
 
 const VIEWPORTS = { mobile: [390, 844, 3, true], tablette: [768, 1024, 2, true], pc: [1280, 900, 1, false] };
 
-/** Contexte isolé (stockage vide). `at` : instant simulé ; `js: false` : JavaScript coupé. */
+/** Contexte isolé (stockage vide). `view` : nom ou [largeur, hauteur, densité, mobile] ; `at` : instant simulé ; `js: false` : JavaScript coupé. */
 async function open(path, { view = "mobile", at, js = true, reducedMotion = false, init = "", holdJs = false, slow = false } = {}) {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
@@ -79,7 +79,7 @@ async function open(path, { view = "mobile", at, js = true, reducedMotion = fals
     if (method === "Network.responseReceived" && p.response.status >= 400 && p.response.url.startsWith(server.url)) errors.push(`${p.response.status} ${p.response.url}`);
   });
   await Promise.all([s("Page.enable"), s("Runtime.enable"), s("Network.enable")]);
-  const [width, height, deviceScaleFactor, mobile] = VIEWPORTS[view];
+  const [width, height, deviceScaleFactor, mobile] = VIEWPORTS[view] ?? view;
   await s("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile });
   if (mobile) await s("Emulation.setTouchEmulationEnabled", { enabled: true });
   if (reducedMotion) await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -163,13 +163,20 @@ const NIGHT = "2026-10-26T21:00:00Z";
 
 const data = JSON.parse(readFileSync(new URL("../src/data/menu.json", import.meta.url), "utf8"));
 const activeCategories = new Set(data.categories.filter((c) => c.is_active).map((c) => c.id));
-const dishCount = data.products.filter((p) => p.is_active && activeCategories.has(p.category_id)).length;
+const published = data.products.filter((p) => p.is_active && activeCategories.has(p.category_id));
+/** Formules d'une section, dans l'ordre d'affichage. */
+const FORMULE_SECTIONS = ["formules-solo-duo-family", "formule-midi", "promo"];
+const formules = FORMULE_SECTIONS.flatMap((id) => published.filter((p) => p.formule_section_id === id).sort((a, b) => a.sort_order - b.sort_order));
+/** Plats attendus sur chaque page : ensemble, ils font tout le menu publié. */
+const COUNTS = { "/menu": published.length - formules.length, "/formules": formules.length };
+const dishCount = COUNTS["/menu"];
 
 /* ---------- Routes, sans navigateur ---------- */
 async function routes() {
   const expected = [
-    ["/", 200], ["/menu", 200], ["/robots.txt", 200], ["/sitemap.xml", 200],
+    ["/", 200], ["/menu", 200], ["/formules", 200], ["/robots.txt", 200], ["/sitemap.xml", 200],
     ["/index.html", 308, "/"], ["/menu/", 308, "/menu"], ["/menu/index.html", 308, "/menu"],
+    ["/formules/", 308, "/formules"], ["/formules/index.html", 308, "/formules"], ["/formules/inconnue", 404],
     ["/kitte/", 404], ["/inconnue", 404], ["/menu/inconnue", 404], ["/admin", 404],
   ];
   for (const [path, status, location] of expected) {
@@ -177,8 +184,13 @@ async function routes() {
     check(`route ${path} → ${status}${location ? ` ${location}` : ""}`, r.status === status && (r.headers.get("location") ?? undefined) === location, `${r.status} ${r.headers.get("location")}`);
     if (status === 404) check(`route ${path} : page 404 du site`, (await r.text()).includes("Cette page n’existe pas"));
   }
-  const html = await (await raw("/menu")).text();
-  check(`HTML brut de /menu : ${dishCount} plats, sans « Chargement »`, html.split('<li id="plat-').length - 1 === dishCount && !html.includes("Chargement du menu"));
+  for (const [path, count] of Object.entries(COUNTS)) {
+    const html = await (await raw(path)).text();
+    check(`HTML brut de ${path} : ${count} plats, sans « Chargement »`, html.split('<li id="plat-').length - 1 === count && !html.includes("Chargement du menu"));
+    const other = path === "/menu" ? "/formules" : "/menu";
+    check(`HTML brut de ${path} : lien vers ${other}`, html.includes(`<a href="${other}"`));
+  }
+  check("aucun X-Robots-Tag noindex en production", !!process.env.BASE_URL && !/www\.kaytori\.com|kaytori-sushi\.vercel\.app/.test(server.url) || !/noindex/.test((await raw("/formules")).headers.get("x-robots-tag") ?? ""));
   const locs = [...(await (await raw("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/www\.kaytori\.com([^<]*)<\/loc>/g)].map((m) => m[1]);
   for (const loc of locs) {
     const page = await (await raw(loc)).text();
@@ -188,7 +200,7 @@ async function routes() {
 
 /* ---------- Hydratation et affichage ---------- */
 async function hydration(view) {
-  for (const [path, name] of [["/", "accueil"], ["/menu", "menu"]]) {
+  for (const [path, name] of [["/", "accueil"], ["/menu", "menu"], ["/formules", "formules"]]) {
     const off = await open(path, { view, js: false });
     await off.shot(`${name}-${view}-sans-js`);
     await off.close();
@@ -200,8 +212,9 @@ async function hydration(view) {
     const cls = await p.evaluate("window.__cls");
     check(`${name} ${view} : décalage de mise en page < 0,1`, cls < 0.1, cls);
     check(`${name} ${view} : pas de débordement horizontal`, await p.evaluate("document.documentElement.scrollWidth<=innerWidth"));
+    if (name !== "accueil") check(`${name} ${view} : ${COUNTS[path]} plats après hydratation, sans doublon`, (await p.evaluate(VISIBLE_DISHES)) === COUNTS[path]);
+    if (name === "formules") check(`formules ${view} : aucune photo de couverture téléchargée`, !p.requests.some((u) => /\/banner\/|\/media\/covers?\//.test(u)));
     if (name === "menu") {
-      check(`menu ${view} : ${dishCount} plats après hydratation, sans doublon`, (await p.evaluate(VISIBLE_DISHES)) === dishCount);
       const covers = await p.evaluate(`[...document.querySelectorAll('[aria-label="Photos de couverture"], img[src*="kaytori-pc"]')].map(e=>[e.tagName,e.getBoundingClientRect().height>0])`);
       check(`menu ${view} : une seule couverture montée, la bonne`, covers.length === 1 && covers[0][1] && (covers[0][0] === "IMG") === (view !== "mobile"), covers);
       const other = view === "mobile" ? /\/banner\/kaytori-pc/ : /\/media\/covers?\//;
@@ -216,15 +229,15 @@ async function hydration(view) {
 async function midi() {
   for (const [state, at] of [["open", LUNCH], ["closed", NIGHT]]) {
     // État avant React : l'application est bloquée, seul le HTML prérendu et son script de tête agissent.
-    const p = await open("/menu", { at });
+    const p = await open("/formules", { at });
     const count = `[...document.querySelectorAll("button[disabled]")].filter(b=>b.textContent.includes("Disponible de 11h30")&&b.getBoundingClientRect().height>0).length`;
     const after = await p.evaluate(count);
     const twins = await p.evaluate(`document.querySelectorAll(".midi-when-open,.midi-when-closed").length`);
     check(`midi ${state} : script de tête`, (await p.evaluate(`document.documentElement.dataset.midi`)) === state);
     check(`midi ${state} : cartes actives après hydratation`, (state === "open" ? after === 0 : after > 0) && twins === 0, { after, twins });
     check(`midi ${state} : aucune erreur`, p.errors.length === 0, p.errors);
-    await p.s("Network.setBlockedURLs", { urls: ["*/assets/menu-*.js"] });
-    await p.goto("/menu?sans-react");
+    await p.s("Network.setBlockedURLs", { urls: ["*/assets/App-*.js", "*/assets/formules-*.js"] });
+    await p.goto("/formules?sans-react");
     const before = await p.evaluate(count);
     check(`midi ${state} : même affichage avant hydratation`, before === after, { before, after });
     await p.close();
@@ -296,24 +309,26 @@ async function links() {
   const visible = (id) => `(()=>{const r=document.getElementById(${JSON.stringify(id)})?.getBoundingClientRect();return !!r&&r.top>=0&&r.top<innerHeight*0.7})()`;
   const midiAnchor = await (async () => {
     const p = await open("/#formules-midi", { at: LUNCH });
-    check("ancien lien /#formules-midi → /menu#formules-midi", await p.until(`location.pathname==="/menu"&&location.hash==="#formules-midi"`));
+    check("ancien lien /#formules-midi → /formules#formules-midi", await p.until(`location.pathname==="/formules"&&location.hash==="#formules-midi"`));
     await p.until(`scrollY>200||false`, 3000);
     const id = await p.evaluate(`[...document.querySelectorAll("section[id]")].find(s=>/Midi/.test(s.querySelector("h2")?.textContent))?.id`);
-    check("/menu#formules-midi : arrivée sur la section", await p.until(visible(id), 4000));
+    check("/formules#formules-midi : arrivée sur la section", await p.until(visible(id), 4000));
     await p.close();
     return id;
   })();
   const dish = data.products.find((x) => x.name === "Pad Thaï").id;
-  for (const [hash, id] of [[`#plat-${dish}`, `plat-${dish}`], [`#${midiAnchor}`, midiAnchor]]) {
-    const p = await open(`/menu${hash}`, { view: "pc", at: LUNCH });
-    check(`lien direct /menu${hash}`, await p.until(visible(id), 4000));
-    check(`lien direct /menu${hash} : aucune erreur`, p.errors.length === 0, p.errors);
+  for (const [hash, id] of [[`/menu#plat-${dish}`, `plat-${dish}`], [`/formules#${midiAnchor}`, midiAnchor]]) {
+    const p = await open(hash, { view: "pc", at: LUNCH });
+    check(`lien direct ${hash}`, await p.until(visible(id), 4000));
+    check(`lien direct ${hash} : aucune erreur`, p.errors.length === 0, p.errors);
     await p.close();
   }
   const home = await open("/#infos", { view: "pc" });
   check("lien direct /#infos", await home.until(visible("infos"), 4000));
-  await home.click(`document.querySelector('a[href="/menu"]')`);
-  check("accueil : « Commander » ouvre le menu", await home.until(`location.pathname==="/menu"&&${VISIBLE_DISHES}===${dishCount}`));
+  // Bouton de la bannière, page ouverte en haut (le défilement animé vers #infos déplacerait la cible).
+  await home.goto("/");
+  await home.click(byText('main a[href="/menu"]', "Menu"));
+  check("accueil : « Menu » ouvre le menu", await home.until(`location.pathname==="/menu"&&${VISIBLE_DISHES}===${dishCount}`));
   await home.close();
 
   const nav = await open("/");
@@ -378,7 +393,7 @@ async function slowJs() {
   await d.close();
 
   for (const [state, at, expected] of [["ouverte", LUNCH, 1], ["fermée", NIGHT, 0]]) {
-    const m = await open("/menu", { holdJs: true, at });
+    const m = await open("/formules", { holdJs: true, at });
     await m.evaluate(`[...document.querySelectorAll(".midi-when-open button")].find(b=>!/Duo/.test(b.getAttribute("aria-label"))).click()`);
     await m.releaseJs();
     await m.ready();
@@ -397,8 +412,8 @@ async function slowJs() {
 
   // Vraie molette pendant l'attente : la page ne bouge plus toute seule ensuite.
   const dish = data.products.find((x) => x.name === "Pad Thaï").id;
-  for (const hash of ["", `#plat-${dish}`, "#formules-midi"]) {
-    const w = await open(`/menu${hash}`, { view: "pc", holdJs: true });
+  for (const path of ["/menu", `/menu#plat-${dish}`, "/formules#formules-midi"]) {
+    const w = await open(path, { view: "pc", holdJs: true });
     for (let i = 0; i < 4; i += 1) {
       await w.s("Input.dispatchMouseEvent", { type: "mouseWheel", x: 600, y: 600, deltaX: 0, deltaY: 300 });
       await sleep(100);
@@ -412,7 +427,7 @@ async function slowJs() {
     await w.ready();
     await sleep(1000);
     const after = await w.evaluate(seen);
-    check(`/menu${hash} : position du client conservée à l'arrivée de React`, moved && Math.abs(after - before) < 10, { moved, before, after });
+    check(`${path} : position du client conservée à l'arrivée de React`, moved && Math.abs(after - before) < 10, { moved, before, after });
     await w.close();
   }
 
@@ -474,10 +489,180 @@ async function position() {
   await t.close();
 }
 
+/* ---------- M04 : accueil, page Menu, anciens liens, page Formules, panier commun ---------- */
+async function m04Pages() {
+  for (const view of ["mobile", "tablette", "pc"]) {
+    const h = await open("/", { view });
+    const hero = await h.evaluate(`(()=>{const a=[...document.querySelectorAll("main section:first-of-type a")].map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim(),h:e.getAttribute("href"),l:r.left,r:r.right,top:r.top,b:r.bottom,fit:e.scrollWidth<=e.clientWidth}});return{a,w:innerWidth,vh:innerHeight,header:document.querySelector("header").innerText}})()`);
+    check(`accueil ${view} : header sans « Commander »`, !/Commander/i.test(hero.header) && /Kaytôri Sushi/.test(hero.header), hero.header);
+    const [m, f] = hero.a;
+    check(`accueil ${view} : « Menu » et « Formules et promotions », côte à côte, entiers et visibles`,
+      hero.a.length === 2 && m.t === "Menu" && m.h === "/menu" && f.t === "Formules et promotions" && f.h === "/formules" &&
+      Math.abs(m.top - f.top) < 2 && m.r < f.l && f.r <= hero.w && f.b <= hero.vh && m.fit && f.fit, hero);
+    await h.click(byText('main a[href="/formules"]', "Formules et promotions"));
+    check(`accueil ${view} : le bouton ouvre /formules`, await h.until(`location.pathname==="/formules"&&${VISIBLE_DISHES}===${COUNTS["/formules"]}`));
+    await h.close();
+  }
+
+  const tabs = `[...document.querySelectorAll("nav a[data-cat]")].map(e=>e.dataset.cat)`;
+  const titles = `[...document.querySelectorAll("main section h2")].map(e=>e.querySelector("span.min-w-0").textContent)`;
+  const names = data.categories.filter((c) => c.is_active && c.id !== "formules-promos").sort((a, b) => a.sort_order - b.sort_order).map((c) => c.name);
+  const sections = FORMULE_SECTIONS.map((id) => data.formule_sections.find((s) => s.id === id).name);
+  for (const [path, expected] of [["/menu", names], ["/formules", sections]]) {
+    const p = await open(path);
+    const [nav, shown] = [await p.evaluate(tabs), await p.evaluate(titles)];
+    check(`${path} : ${expected.length} catégories dans l'ordre, dès « ${expected[0]} »`, JSON.stringify(nav) === JSON.stringify(expected) && shown.length === expected.length && shown.every((t, i) => t.startsWith(expected[i])), { nav, shown });
+    await p.click(`document.querySelector('a[href="${path === "/menu" ? "/formules" : "/menu"}"]')`);
+    check(`${path} : lien vers l'autre page`, await p.until(`location.pathname===${JSON.stringify(path === "/menu" ? "/formules" : "/menu")}`));
+    await p.close();
+  }
+
+  const seen = (id) => `(()=>{const r=document.getElementById(${JSON.stringify(id)})?.getBoundingClientRect();return !!r&&r.top>=0&&r.top<innerHeight*0.7})()`;
+  for (const id of ["menu-cat-formules-solo-duo-family", "menu-cat-formules-midi", "menu-cat-box-promotion", "plat-formule-master-box"]) {
+    const p = await open(`/menu#${id}`);
+    check(`ancien lien /menu#${id} → /formules, sur la cible`, (await p.until(`location.pathname==="/formules"&&location.hash==="#${id}"`)) && (await p.until(seen(id), 4000)) && p.errors.length === 0, [await p.evaluate("location.href"), p.errors]);
+    await p.close();
+  }
+  const inPage = await open("/menu");
+  await inPage.evaluate(`location.hash="#menu-cat-box-promotion"`);
+  check("ancre d'une formule choisie depuis /menu → /formules", await inPage.until(`location.pathname==="/formules"&&location.hash==="#menu-cat-box-promotion"`));
+  await inPage.goto("/menu#menu-cat-nigiri");
+  check("/menu#menu-cat-nigiri reste sur /menu", (await inPage.evaluate("location.pathname")) === "/menu" && (await inPage.until(seen("menu-cat-nigiri"), 4000)));
+  await inPage.click(label("Rechercher un plat ou une catégorie"));
+  await inPage.type('input[type="search"]', "zen box");
+  await inPage.until(`!!${q('[role="option"]')}`);
+  await inPage.click(q('[role="option"]'));
+  check("recherche d'une formule depuis /menu → sa carte sur /formules", (await inPage.until(`location.pathname==="/formules"`)) && (await inPage.until(seen("plat-formule-zen-box"), 4000)));
+  await inPage.close();
+}
+
+/** Grille : deux cartes par ligne, affiches entières, prix, boutons, sans débordement, aux largeurs demandées. */
+async function m04Grid() {
+  const money = (n) => `${Number(n).toFixed(2).replace(".", ",")} DH`;
+  const widths = [320, 360, 375, 390, 430, 768, 1024, 1440];
+  await Promise.all(widths.map(async (w) => {
+    const p = await open("/formules", { view: [w, w < 700 ? 844 : 900, w < 700 ? 2 : 1, w < 1024], at: LUNCH });
+    // Une unité de chaque formule sans choix : état le plus chargé de la carte (« − », « + », pastille).
+    await p.evaluate(`document.querySelectorAll('li[id^="plat-"] button[aria-label^="Ajouter"]:not([aria-haspopup])').forEach(b=>b.click())`);
+    await p.evaluate(`Promise.all([...document.querySelectorAll('li[id^="plat-"] img')].map(i=>{i.loading="eager";return i.complete||new Promise(r=>{i.onload=i.onerror=r})}))`);
+    await sleep(300);
+    const cards = await p.evaluate(`[...document.querySelectorAll("main section")].flatMap((s,k)=>[...s.querySelectorAll('li[id^="plat-"]')].map((e,i)=>{
+      const b=x=>{const r=x.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height}};
+      const im=e.querySelector("img"),price=e.querySelector("p"),plus=e.querySelector('[aria-label^="Ajouter"]'),minus=e.querySelector('[aria-label^="Retirer"]');
+      const text=document.createRange();text.selectNodeContents(price.lastElementChild);
+      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],fit:getComputedStyle(im).objectFit,name:e.querySelector("h3").textContent,price:price.lastElementChild.textContent,old:price.querySelector("s")?.textContent??null,pr:b(text),plus:b(plus),minus:minus&&b(minus)}}))`);
+    check(`formules ${w} px : ${formules.length} cartes, noms et prix du catalogue, dans l'ordre`, cards.length === formules.length && cards.every((c, i) => c.id === formules[i].id && c.name === formules[i].name && c.price === money(formules[i].price)), cards.map((c) => [c.id, c.name, c.price]));
+    check(`formules ${w} px : deux cartes par ligne, de même taille`, cards.every((c, i) => {
+      const pair = cards[c.i % 2 ? i - 1 : i + 1];
+      const alone = !pair || pair.k !== c.k;
+      const sameRow = alone || (Math.abs(pair.card.t - c.card.t) < 1 && Math.abs(pair.card.w - c.card.w) < 1 && Math.abs(pair.card.h - c.card.h) < 1);
+      return sameRow && (c.i % 2 === 0 ? c.card.l < w / 2 : c.card.l >= w / 2) && Math.abs(c.card.w - cards[0].card.w) < 1;
+    }));
+    check(`formules ${w} px : affiches entières, chargées, proportions gardées, vide < 3 %`, cards.every((c) => c.fit === "contain" && c.nat[0] > 0 && Math.abs(c.img.w / c.img.h / (c.nat[0] / c.nat[1]) - 1) < 0.03), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
+    check(`formules ${w} px : affiche sous 45 % de la hauteur d'écran`, cards.every((c) => c.img.h < 0.45 * (w < 700 ? 844 : 900)), cards[0].img);
+    const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
+    const inside = (a, c) => a.l >= c.l && a.r <= c.r && a.b <= c.b;
+    check(`formules ${w} px : prix sur une ligne, boutons ≥ 36 px, rien ne se chevauche`, cards.every((c) => c.pr.h < 34 && c.plus.w >= 36 && c.plus.h >= 36 && inside(c.pr, c.card) && [c.plus, c.minus].filter(Boolean).every((x) => inside(x, c.card) && apart(x, c.pr))), cards.filter((c) => c.pr.h >= 34 || !apart(c.plus, c.pr) || (c.minus && !apart(c.minus, c.pr))).map((c) => [c.id, c.pr, c.plus, c.minus]));
+    check(`formules ${w} px : ni débordement ni rangée défilante, aucune erreur`, (await p.evaluate(`document.documentElement.scrollWidth<=innerWidth&&![...document.querySelectorAll("main *")].some(e=>/auto|scroll/.test(getComputedStyle(e).overflowX))`)) && p.errors.length === 0, p.errors);
+    await p.shot(`formules-${w}`);
+    await p.close();
+  }));
+
+  const z = await open("/formules", { at: LUNCH });
+  const zoom = `${q("#plat-formule-zen-box")}.querySelector('button[aria-label^="Agrandir"]')`;
+  await z.click(zoom);
+  check("affiche agrandie : entière à l'écran", await z.until(`(()=>{const i=${q('[role="dialog"] img')};if(!i?.complete)return false;const r=i.getBoundingClientRect();return r.width>300&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&Math.abs(r.width/r.height/(i.naturalWidth/i.naturalHeight)-1)<0.02})()`));
+  await z.s("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(150);
+  check("affiche agrandie : Échap la ferme, focus rendu, rien au panier", await z.evaluate(`!${q('[role="dialog"]')}&&document.activeElement===${zoom}&&!(${byText("button", "Voir le panier")})&&document.body.style.overflow===""`));
+  await z.close();
+}
+
+async function m04Cart(view) {
+  const p = await open("/menu", { view, at: LUNCH });
+  const starters = published.filter((x) => x.category_id === "starters" && !data.product_variants.some((v) => v.product_id === x.id));
+  const [dish, zen] = [starters[0], published.find((x) => x.id === "formule-zen-box")];
+  const add = (id) => `${q(`#plat-${id}`)}.querySelector('button[aria-label^="Ajouter"]')`;
+  const bar = `(${byText("button", "Voir le panier")})?.parentElement.innerText.replace(/\\s+/g," ")??""`;
+  const has = (n, total) => p.until(`(()=>{const t=${bar};return t.includes("${n} ARTICLE")&&t.includes("${total.toFixed(2).replace(".", ",")} DH")})()`, 4000);
+  const go = (path) => p.click(`document.querySelector('a[href="${path}"]')`).then(() => p.until(`location.pathname==="${path}"&&document.readyState==="complete"`)).then(() => p.ready());
+  let total = 2 * dish.price;
+
+  await p.click(add(dish.id));
+  await p.click(add(dish.id));
+  check(`panier ${view} : 2 plats depuis /menu`, await has(2, total), await p.evaluate(bar));
+  await go("/formules");
+  check(`panier ${view} : retrouvé sur /formules`, await has(2, total), await p.evaluate(bar));
+  check(`panier ${view} : retrouvé sans annonce d'ajout`, (await p.evaluate(`[...document.querySelectorAll('[aria-live="polite"]')].map(e=>e.textContent).join("")`)) === "");
+  await p.click(add(zen.id));
+  total += zen.price;
+  check(`panier ${view} : formule ajoutée au même panier`, await has(3, total), await p.evaluate(bar));
+  await p.click(add("f1f534eefe"));
+  await p.click(byText('[role="dialog"] label', "Saté"));
+  await p.click(byText('[role="dialog"] button', "Ajouter 1 pour"));
+  total += published.find((x) => x.id === "f1f534eefe").price;
+  check(`panier ${view} : Formule Duo 2 avec son plat au choix`, await has(4, total), await p.evaluate(bar));
+  await go("/menu");
+  check(`panier ${view} : quantités conservées de retour sur /menu`, (await has(4, total)) && (await p.evaluate(`${q(`#plat-${dish.id}`)}.querySelector('[aria-label="2 au panier"]')!==null`)), await p.evaluate(bar));
+  await p.s("Page.reload");
+  await sleep(300);
+  await p.until(`document.readyState==="complete"`);
+  await p.ready();
+  check(`panier ${view} : conservé après actualisation`, await has(4, total), await p.evaluate(bar));
+
+  // Retour arrière : la page précédente peut ressortir de la mémoire avec un ancien panier.
+  await p.click(add(dish.id));
+  total += dish.price;
+  await p.evaluate("history.back()");
+  await p.until(`location.pathname==="/formules"&&document.readyState==="complete"`);
+  await p.ready();
+  check(`panier ${view} : à jour après le bouton Retour`, await has(5, total), await p.evaluate(bar));
+  await p.click(`${q(`#plat-${zen.id}`)}.querySelector('button[aria-label^="Retirer"]')`);
+  total -= zen.price;
+  check(`panier ${view} : « − » retire la formule`, await has(4, total), await p.evaluate(bar));
+  await p.click(add(zen.id));
+  total += zen.price;
+
+  // Détail : quantité, suppression d'une ligne, sous-totaux.
+  await p.click(byText("button", "").replace('startsWith("")', 'includes("Détail")'));
+  await p.click(`document.querySelector('[aria-label="Ajouter une unité de ${zen.name}"]')`);
+  total += zen.price;
+  check(`panier ${view} : quantité modifiée dans le détail`, await has(6, total), await p.evaluate(bar));
+  const row = (name) => `[...document.querySelectorAll("li")].find(e=>!e.id&&e.innerText.startsWith(${JSON.stringify(name)}))`;
+  check(`panier ${view} : sous-total de la ligne`, (await p.evaluate(`${row(zen.name)}.innerText`)).includes((2 * zen.price).toFixed(2).replace(".", ",")));
+  await p.click(`[...${row("Formule Duo 2")}.querySelectorAll("button")].find(b=>b.textContent==="Retirer")`);
+  total -= published.find((x) => x.id === "f1f534eefe").price;
+  check(`panier ${view} : ligne supprimée`, await has(5, total), await p.evaluate(bar));
+
+  await p.click(byText("button", "Voir le panier"));
+  await sleep(400);
+  await p.shot(`panier-${view}-mixte`);
+  await p.click(byText('[role="dialog"] button', "Continuer"));
+  await p.click(byText('[role="dialog"] label', "À emporter").replace("startsWith", "includes"));
+  await p.type("#checkout-fullName", "Client Test");
+  await p.type("#checkout-phone", "0600000000");
+  await p.click(byText('[role="dialog"] label', "Espèces").replace("startsWith", "includes"));
+  await p.click(byText('[role="dialog"] button', "Voir le récapitulatif"));
+  await p.until(`!!(${byText('[role="dialog"] button', "Confirmer sur WhatsApp")})`, 3000);
+  await p.click(byText('[role="dialog"] button', "Confirmer sur WhatsApp"));
+  const order = decodeURIComponent((await p.evaluate("window.__opened")) ?? "");
+  const amount = (n) => n.toFixed(2).replace(".", ",");
+  check(`panier ${view} : message WhatsApp, plat et formule, sous-totaux et total`,
+    order.startsWith("https://api.whatsapp.com/send?phone=212675565913&") && order.includes(`3× [Starters] ${dish.name} — ${amount(3 * dish.price)} DH`) &&
+    order.includes(`2× [Box Promotion] ${zen.name} — ${amount(2 * zen.price)} DH`) && order.includes(`Total : ${amount(total)} DH`) && !order.includes("Duo 2"), order);
+  if (SHOTS) writeFileSync(join(SHOTS, `whatsapp-${view}.txt`), order);
+  check(`panier ${view} : aucune erreur`, p.errors.length === 0, p.errors);
+  await p.close();
+}
+
 let failure = null;
 const groups = {
   routes, midi, links, position,
   "js-lent": slowJs,
+  "m04-pages": m04Pages,
+  "m04-grille": m04Grid,
+  "m04-panier-mobile": () => m04Cart("mobile"),
+  "m04-panier-pc": () => m04Cart("pc"),
   "affichage-mobile": () => hydration("mobile"),
   "affichage-tablette": () => hydration("tablette"),
   "affichage-pc": () => hydration("pc"),

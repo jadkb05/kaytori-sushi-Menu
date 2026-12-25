@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect, type ReactNode } from "react";
-import { preloadPublishedCoverSlides } from "../data/coverBanners";
+import { createContext, useContext, type ReactNode } from "react";
 import { getMenu, type MenuSnapshot } from "../data/menuSource";
 
 const MenuContext = createContext<MenuSnapshot | null>(null);
@@ -7,7 +6,7 @@ const MenuContext = createContext<MenuSnapshot | null>(null);
 /**
  * Fournit le menu à l'interface : données de production statiques (src/data/menu.json),
  * disponibles dès le premier rendu — ni écran d'attente, ni écran d'erreur, ni requête réseau.
- * Les couvertures (même source) sont préchargées au montage : première photo en priorité.
+ * Menu complet sur /menu comme sur /formules : le panier, commun, contient des plats des deux pages.
  */
 export function MenuProvider({
   children,
@@ -17,9 +16,6 @@ export function MenuProvider({
   /** Menu à afficher (tests) ; par défaut, le menu de production. */
   menu?: MenuSnapshot;
 }) {
-  useEffect(() => {
-    void preloadPublishedCoverSlides();
-  }, []);
   return <MenuContext.Provider value={menu}>{children}</MenuContext.Provider>;
 }
 

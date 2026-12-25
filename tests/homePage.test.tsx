@@ -7,9 +7,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SITE } from "../src/config/site";
 import { FORMULE_MIDI_SCHEDULE_HINT } from "../src/data/formuleMidiAvailability";
+import { menuForPage } from "../src/data/menuPages";
 import { getMenu } from "../src/data/menuSource";
 import { HomePage } from "../src/home/HomePage";
-import { dishMenuHref, FEATURED_DISHES, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, HERO_PHOTO, HERO_TITLE_IMAGE } from "../src/home/homeContent";
+import { dishMenuHref, FEATURED_DISHES, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, FORMULES_PATH, HERO_PHOTO, HERO_TITLE_IMAGE } from "../src/home/homeContent";
 import { legacyMenuUrl } from "../src/home/legacyMenuHash";
 import { MENU_DEEP_LINKS, resolveDishDeepLink, resolveMenuDeepLink } from "../src/menu/menuDeepLinks";
 
@@ -26,14 +27,16 @@ const menu = getMenu();
 /** Texte alternatif tel qu'il apparaît dans le HTML rendu (« & » encodé). */
 const heroTitleAlt = `alt="${HERO_TITLE_IMAGE.alt.replace(/&/g, "&amp;")}"`;
 const publicFile = (src: string) => new URL(`../public${src}`, import.meta.url);
+/** Ce que chaque page affiche. */
+const MENU_ONLY = menuForPage(menu, "menu");
+const FORMULES_ONLY = menuForPage(menu, "formules");
 /**
- * Lien profond du menu : un des liens formules (menuDeepLinks.ts ; leur résolution dépend des
- * sections formules chargées, testée dans menuDeepLinks.test.ts) ou une ancre de catégorie existante.
+ * Lien profond du menu : un des liens formules (menuDeepLinks.ts), une ancre de catégorie ou de plat, présente sur la page visée.
  */
-const isMenuLink = (hash: string) =>
-  (MENU_DEEP_LINKS as readonly string[]).includes(hash) ||
-  resolveMenuDeepLink(`#${hash}`, menu) !== null ||
-  resolveDishDeepLink(`#${hash}`, menu) !== null;
+const isPageLink = (path: string, hash: string) => {
+  const shown = path === FORMULES_PATH ? FORMULES_ONLY : MENU_ONLY;
+  return resolveMenuDeepLink(`#${hash}`, shown) !== null || resolveDishDeepLink(`#${hash}`, shown) !== null;
+};
 
 describe("page d'accueil : structure", () => {
   it("un seul H1, au nom du restaurant", () => {
@@ -44,10 +47,21 @@ describe("page d'accueil : structure", () => {
     expect(HERO_TITLE_IMAGE.alt).toContain("Kaytôri Sushi");
   });
 
-  it("chaque bouton « Commander » mène au menu existant (/menu)", () => {
-    const order = links.filter(([, text]) => /^Commander/.test(text));
-    expect(order.length).toBeGreaterThanOrEqual(3);
-    for (const [href] of order) expect(href).toBe(MENU_PATH);
+  // M04 : « Commander » retiré du header, remplacé par « Menu » dans la bannière ; les autres restent.
+  it("header sans bouton « Commander », navigation inchangée ; « Commander maintenant » mène au menu", () => {
+    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    expect(header).not.toContain("Commander");
+    expect(header).toContain("Kaytôri Sushi");
+    for (const s of HOME_SECTIONS) expect(header.split(`href="#${s.id}"`)).toHaveLength(3); // barre + panneau mobile
+    expect(HOME_SECTIONS.map((s) => s.label)).toEqual(["Le restaurant", "Spécialités", "Infos pratiques"]);
+    expect(links.filter(([, text]) => /^Commander/.test(text))).toEqual([[MENU_PATH, "Commander maintenant"]]);
+  });
+
+  it("bannière : « Menu » → /menu et « Formules et promotions » → /formules, dans cet ordre", () => {
+    const hero = page.slice(page.indexOf('<main id="contenu"'), page.indexOf('id="restaurant"'));
+    const buttons = [...hero.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]);
+    expect(buttons).toEqual([["/menu", "Menu"], ["/formules", "Formules et promotions"]]);
+    expect(visibleText).not.toContain("Découvrir le restaurant");
   });
 
   it("toutes les ancres internes (#…) ciblent une section présente dans la page", () => {
@@ -57,13 +71,13 @@ describe("page d'accueil : structure", () => {
     for (const s of HOME_SECTIONS) expect(page).toContain(`id="${s.id}"`);
   });
 
-  it("liens vers le menu : /menu ou une section existante du menu, jamais une autre page", () => {
+  it("liens vers le menu : /menu, /formules ou une section affichée sur la page visée, jamais une autre page", () => {
     const menuLinks = links.map(([href]) => href).filter((h) => h.startsWith("/"));
     for (const href of menuLinks) {
       if (href === "/") continue;
-      expect(href.startsWith(`${MENU_PATH}`)).toBe(true);
-      const hash = href.split("#")[1];
-      if (hash) expect(isMenuLink(hash), href).toBe(true);
+      const [path, hash] = href.split("#");
+      expect([MENU_PATH, FORMULES_PATH]).toContain(path);
+      if (hash) expect(isPageLink(path, hash), href).toBe(true);
     }
   });
 
@@ -159,10 +173,11 @@ describe("homeContent : aligné sur le menu publié", () => {
 
 describe("anciens liens du menu servi à la racine", () => {
   it.each([
-    ["#formules-midi", "/menu#formules-midi"],
-    ["#Formules-Midi", "/menu#formules-midi"],
-    ["#formules-solo-duo-family", "/menu#formules-solo-duo-family"],
-    ["#promos", "/menu#promos"],
+    ["#formules-midi", "/formules#formules-midi"],
+    ["#Formules-Midi", "/formules#formules-midi"],
+    ["#formules-solo-duo-family", "/formules#formules-solo-duo-family"],
+    ["#promos", "/formules#promos"],
+    ["#menu-cat-box-promotion", "/formules#menu-cat-box-promotion"],
     ["#menu-cat-special-roll", "/menu#menu-cat-special-roll"],
   ])("/%s → %s", (hash, url) => {
     expect(legacyMenuUrl(hash)).toBe(url);

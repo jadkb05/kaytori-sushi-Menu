@@ -150,7 +150,7 @@ describe("SEO-03 : robots.txt et sitemap.xml", () => {
     expect(robots).not.toMatch(/Disallow/i);
   });
 
-  it("sitemap.xml : XML bien formé, deux URL = canonicals de l'accueil et du menu, ni /admin ni ancre", () => {
+  it("sitemap.xml : XML bien formé, trois URL = canonicals de l'accueil, du menu et des formules, ni /admin ni ancre", () => {
     const xml = read("public/sitemap.xml");
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n')).toBe(true);
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
@@ -164,9 +164,10 @@ describe("SEO-03 : robots.txt et sitemap.xml", () => {
     }
     expect(stack).toEqual([]);
     const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toEqual([SITE_URL, `${SITE_URL}menu`]);
+    expect(locs).toEqual([SITE_URL, `${SITE_URL}menu`, `${SITE_URL}formules`]);
     expect(read("index.html")).toContain(`<link rel="canonical" href="${locs[0]}" />`);
     expect(read("menu/index.html")).toContain(`<link rel="canonical" href="${locs[1]}" />`);
+    expect(read("formules/index.html")).toContain(`<link rel="canonical" href="${locs[2]}" />`);
     expect(xml).not.toMatch(/\/admin|\/fidelite|#/);
   });
 });
@@ -178,18 +179,21 @@ describe("SEO-03 : vercel.json", () => {
     headers: { source: string; headers: { key: string; value: string }[] }[];
   };
 
-  it("rewrites : /menu → menu/index.html (application du menu) ; / reste la page d'accueil ; plus de /admin", () => {
+  it("rewrites : /menu → menu/index.html, /formules → formules/index.html ; / reste la page d'accueil ; plus de /admin", () => {
     expect(config.rewrites).toEqual([
       { source: "/menu", destination: "/menu/index.html" },
+      { source: "/formules", destination: "/formules/index.html" },
     ]);
     expect(config.rewrites.some((r) => r.source === "/")).toBe(false);
   });
 
-  it("redirections 308 des doublons (/index.html, /menu/, /menu/index.html) vers les URL canoniques", () => {
+  it("redirections 308 des doublons (/index.html, /menu/, /menu/index.html, et de même pour /formules) vers les URL canoniques", () => {
     expect(config.redirects).toEqual([
       { source: "/index.html", destination: "/", permanent: true },
       { source: "/menu/", destination: "/menu", permanent: true },
       { source: "/menu/index.html", destination: "/menu", permanent: true },
+      { source: "/formules/", destination: "/formules", permanent: true },
+      { source: "/formules/index.html", destination: "/formules", permanent: true },
     ]);
   });
 

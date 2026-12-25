@@ -8,10 +8,10 @@ import {
   MIDI_END_MINUTES,
   MIDI_START_MINUTES,
 } from "../data/formuleMidiAvailability";
-import { MENU_PATH } from "../home/homeContent";
-import { MENU_HASH } from "../home/legacyMenuHash";
+import { FORMULES_PATH, MENU_PATH } from "../home/homeContent";
+import { FORMULES_HASH, MENU_HASH } from "../home/legacyMenuHash";
 
-/** /menu : pose html[data-midi="open"|"closed"] selon l'heure de Casablanca (cf. useFormuleMidiState). */
+/** /formules : pose html[data-midi="open"|"closed"] selon l'heure de Casablanca (cf. useFormuleMidiState). */
 export const MIDI_FLAG_SCRIPT =
   `(function(){try{var d=new Date(),p={};new Intl.DateTimeFormat("en-US",{timeZone:${JSON.stringify(FORMULE_MIDI_TIME_ZONE)},` +
   `weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d).forEach(function(x){p[x.type]=x.value});` +
@@ -27,7 +27,16 @@ export const EARLY_CLICKS_SCRIPT =
   `document.addEventListener("click",f,true);` +
   `window.__takeEarlyClicks=function(){document.removeEventListener("click",f,true);return q.splice(0)}})()`;
 
-/** / : les anciens liens « /#formules-midi »… partent vers /menu avant d'afficher l'accueil. */
+/** / : les anciens liens « /#formules-midi »… partent vers /menu ou /formules avant d'afficher l'accueil. */
 export const LEGACY_HASH_SCRIPT =
   `(function(){try{var k=decodeURIComponent(location.hash.replace(/^#/,"")).trim().toLowerCase();` +
-  `if(${MENU_HASH.toString()}.test(k))location.replace(${JSON.stringify(MENU_PATH)}+"#"+k)}catch(e){}})()`;
+  `if(${MENU_HASH.toString()}.test(k))location.replace((${FORMULES_HASH.toString()}.test(k)?${JSON.stringify(FORMULES_PATH)}:${JSON.stringify(MENU_PATH)})+"#"+k)}catch(e){}})()`;
+
+/**
+ * /menu : les anciens liens vers une formule ou une section déplacée (« /menu#menu-cat-formules-midi »,
+ * « /menu#plat-formule-duo »…) partent vers la même ancre de /formules avant d'afficher le menu.
+ * Même règle que otherPageUrl (menuDeepLinks.ts), qui couvre aussi les changements d'ancre en cours de visite.
+ */
+export const movedAnchorsScript = (anchors: readonly string[]) =>
+  `(function(){try{var k=decodeURIComponent(location.hash.replace(/^#/,"")).trim().toLowerCase();` +
+  `if(${JSON.stringify(anchors)}.indexOf(k)>=0)location.replace(${JSON.stringify(FORMULES_PATH)}+location.search+"#"+k)}catch(e){}})()`;

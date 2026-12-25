@@ -1,24 +1,26 @@
-/** Données structurées de /menu : exactement le menu affiché, sans information non confirmée. */
+/** Données structurées de /menu et /formules : exactement ce que chaque page affiche, sans information non confirmée. */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { menuForPage } from "../src/data/menuPages";
 import { FORMULE_POSTER_COMPOSITION, describedContent } from "../src/data/formulesComposition";
 import { getMenu } from "../src/data/menuSource";
 import { categoryDisplayTitle, lowestPriceMAD } from "../src/menu/menuDisplay";
 import { renderPages } from "../src/entry-server";
 
 type Node = Record<string, any>;
-const head = renderPages().find((p) => p.file === "menu/index.html")!.head;
-const blocks = [...head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-const graph = (JSON.parse(blocks[0]) as { "@graph": Node[] })["@graph"];
-const menuNode = graph.find((n) => n["@type"] === "Menu")!;
 const homeGraph = JSON.parse(
   readFileSync(new URL("../index.html", import.meta.url), "utf8").match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1],
 )["@graph"] as Node[];
-const menu = getMenu();
-const items: Node[] = menuNode.hasMenuSection.flatMap((s: Node) => s.hasMenuItem);
 const offersOf = (n: Node): Node[] => [n.offers].flat();
 
-describe("JSON-LD du menu", () => {
+describe.each(["menu", "formules"] as const)("JSON-LD de /%s", (pageId) => {
+  const rendered = renderPages().find((p) => p.file === `${pageId}/index.html`)!;
+  const blocks = [...rendered.head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const graph = (JSON.parse(blocks[0]) as { "@graph": Node[] })["@graph"];
+  const menuNode = graph.find((n) => n["@type"] === "Menu")!;
+  const menu = menuForPage(getMenu(), pageId);
+  const items: Node[] = menuNode.hasMenuSection.flatMap((s: Node) => s.hasMenuItem);
+
   it("un bloc valide : WebPage + Menu, reliés au Restaurant et au WebSite de l'accueil", () => {
     expect(blocks).toHaveLength(1);
     expect(graph.map((n) => n["@type"])).toEqual(["WebPage", "Menu"]);
@@ -26,7 +28,8 @@ describe("JSON-LD du menu", () => {
     expect(graph[0].about).toEqual({ "@id": id("Restaurant") });
     expect(graph[0].isPartOf).toEqual({ "@id": id("WebSite") });
     expect(graph[0].mainEntity).toEqual({ "@id": menuNode["@id"] });
-    expect(homeGraph.find((n) => n["@type"] === "Restaurant")!.hasMenu).toEqual({ "@id": menuNode["@id"] });
+    expect(menuNode["@id"]).toBe(`https://www.kaytori.com/${pageId}#menu`);
+    expect(homeGraph.find((n) => n["@type"] === "Restaurant")!.hasMenu).toContainEqual({ "@id": menuNode["@id"] });
   });
 
   it("mêmes sections et mêmes plats que la page, dans le même ordre", () => {
@@ -49,8 +52,8 @@ describe("JSON-LD du menu", () => {
     }
   });
 
-  it("composition des affiches : seulement des formules sans description ; aucun texte alternatif incomplet", () => {
-    const html = renderPages().find((p) => p.file === "menu/index.html")!.html;
+  it.runIf(pageId === "formules")("composition des affiches : seulement des formules sans description ; aucun texte alternatif incomplet", () => {
+    const { html } = rendered;
     const undescribed = menu.items.filter((i) => i.formuleSectionId && !i.description.trim()).map((i) => i.id);
     expect(Object.keys(FORMULE_POSTER_COMPOSITION).sort()).toEqual(undescribed.sort());
     expect(html).not.toMatch(/alt="Affiche [^"]* : ,/);

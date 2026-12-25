@@ -8,7 +8,9 @@ import { MenuSearch } from "../components/MenuSearch";
 import { ReassuranceBand } from "../components/ReassuranceBand";
 import { SITE } from "../config/site";
 import { FORMULE_MIDI_SCHEDULE_HINT, isFormuleMidiOffer } from "../data/formuleMidiAvailability";
+import { preloadPublishedCoverSlides } from "../data/coverBanners";
 import { isFormuleCarouselCategory } from "../data/formulesPromos";
+import { MENU_PAGE_PATHS, menuForPage, pageOfItem, type MenuPageId } from "../data/menuPages";
 import type { MenuSnapshot } from "../data/menuSource";
 import { menuCategoryDisplayMode, menuCategoryPcsHeadings } from "../data/menuRows";
 import { groupItemsForMenuTab } from "../data/menuTabSections";
@@ -17,11 +19,11 @@ import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { CoverCarousel } from "../menu/CoverCarousel";
 import { DesktopCoverBanner } from "../menu/DesktopCoverBanner";
 import { DishRow } from "../menu/DishRow";
-import { FormulesCarousel } from "../menu/FormulesCarousel";
-import { Seigaiha } from "../home/HomeDecor";
+import { FormulesGrid } from "../menu/FormulesGrid";
+import { ArrowIcon, Seigaiha } from "../home/HomeDecor";
 import { useMenu } from "../menu/MenuProvider";
 import { categoryAnchorId, categoryDisplayTitle, formuleSectionSubtitle } from "../menu/menuDisplay";
-import { resolveDishDeepLink, resolveMenuDeepLink } from "../menu/menuDeepLinks";
+import { otherPageUrl, resolveDishDeepLink, resolveMenuDeepLink } from "../menu/menuDeepLinks";
 import { dishAnchorId, type SearchMatch } from "../menu/menuSearch";
 
 /** Durée de la mise en évidence d'un plat trouvé par la recherche (ms). */
@@ -52,6 +54,9 @@ function withGroups(menu: MenuSnapshot, sections: ReturnType<typeof toSections>)
  */
 function MenuCover() {
   const isDesktopCover = useIsDesktopCover();
+  useEffect(() => {
+    void preloadPublishedCoverSlides();
+  }, []);
   return (
     <>
       {isDesktopCover !== true ? (
@@ -65,6 +70,20 @@ function MenuCover() {
         </div>
       ) : null}
     </>
+  );
+}
+
+/** Passage discret d'une page à l'autre : la seule navigation ajoutée entre /menu et /formules. */
+function OtherPageLink({ page }: { page: MenuPageId }) {
+  const [href, label] = page === "menu" ? [MENU_PAGE_PATHS.formules, "Formules et promotions"] : [MENU_PAGE_PATHS.menu, "Voir le menu"];
+  return (
+    <a
+      href={href}
+      className="group inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 font-sans text-[0.9rem] font-semibold text-kaytori-green outline-none transition-colors hover:text-kaytori-greenDark focus-visible:ring-2 focus-visible:ring-kaytori-green/50"
+    >
+      <span className="border-b border-kaytori-gold/70 pb-0.5">{label}</span>
+      <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+    </a>
   );
 }
 
@@ -115,14 +134,9 @@ const MenuSections = memo(function MenuSections({
               {FORMULE_MIDI_SCHEDULE_HINT}
             </p>
           ) : null}
-          {/* Formules (3 sections) : mêmes grandes cartes en rangée ; le reste en grille. */}
+          {/* Formules (/formules) : cartes compactes, deux par ligne ; plats (/menu) : cartes en liste. */}
           {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
-            <FormulesCarousel
-              items={items}
-              label={category}
-              highlightId={highlightId}
-              prerenderPosters={sectionIndex === 0 ? 2 : 0}
-            />
+            <FormulesGrid items={items} highlightId={highlightId} eagerPosters={sectionIndex === 0 ? 2 : 0} />
           ) : (
             <ul className="grid list-none grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
               {groups.map((g, gi) => (
@@ -154,10 +168,14 @@ const MenuSections = memo(function MenuSections({
   );
 });
 
-/** Menu digital (/menu) — point d'entrée QR code : un seul scroll, catégories sticky. */
-export function MenuPage() {
-  /** Menu lu via la couche d'accès (MenuProvider → source active). */
-  const menu = useMenu();
+/**
+ * Menu digital — un seul scroll, catégories sticky. /menu (point d'entrée QR code) affiche les plats,
+ * /formules les formules et promotions : même menu, même panier, mêmes composants.
+ */
+export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
+  /** Menu complet, lu via la couche d'accès (MenuProvider) : la recherche couvre les deux pages. */
+  const fullMenu = useMenu();
+  const menu = useMemo(() => menuForPage(fullMenu, page), [fullMenu, page]);
   const SECTIONS = useMemo(() => toSections(menu), [menu]);
   const reducedMotion = usePrefersReducedMotion();
   const headerRef = useRef<HTMLElement>(null);
@@ -333,7 +351,14 @@ export function MenuPage() {
     const el = document.getElementById(categoryAnchorId(category));
     if (el) scrollToElement(el, category, true);
   };
+  /** Ancre d'une section ou d'un plat de l'autre page (ancien lien « /menu#menu-cat-formules-midi »…). */
+  const leaveForOtherPage = useCallback(() => {
+    const url = otherPageUrl(window.location.hash, fullMenu, page);
+    if (url) window.location.replace(url);
+    return url !== null;
+  }, [fullMenu, page]);
   useEffect(() => {
+    if (leaveForOtherPage()) return;
     const hash = window.location.hash;
     if (!resolveMenuDeepLink(hash, deepLinkMenu.current) && !resolveDishDeepLink(hash, deepLinkMenu.current)) return;
     // Onglet touché avant React : déjà en place, et le client a pu défiler depuis.
@@ -352,15 +377,24 @@ export function MenuPage() {
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [leaveForOtherPage]);
   useEffect(() => {
-    const onHashChange = () => openDeepLinkRef.current();
+    const onHashChange = () => {
+      if (!leaveForOtherPage()) openDeepLinkRef.current();
+    };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [leaveForOtherPage]);
 
   /** Choix d'une suggestion : section (catégorie) ou plat ; navigation après la fermeture du panneau. */
   const onSearchSelect = (match: SearchMatch) => {
+    const item = match.kind === "category" ? fullMenu.items.find((it) => it.category === match.category)! : match.item;
+    const target = pageOfItem(item, fullMenu);
+    if (target !== page) {
+      const anchor = match.kind === "category" ? categoryAnchorId(match.category) : dishAnchorId(item.id);
+      window.location.assign(`${MENU_PAGE_PATHS[target]}#${anchor}`);
+      return;
+    }
     requestAnimationFrame(() => {
       if (match.kind === "category") goTo(match.category);
       else goToDish(match.item.id);
@@ -369,6 +403,9 @@ export function MenuPage() {
   const headerHeight = useCallback(() => headerRef.current?.offsetHeight ?? 56, []);
 
   const sections = useMemo(() => withGroups(menu, SECTIONS), [SECTIONS, menu]);
+
+  /** Seul H1 de la page : la marque sur /menu, le titre visible sur /formules. */
+  const Brand = page === "menu" ? "h1" : "p";
 
   return (
     <div className="min-h-dvh bg-kaytori-page">
@@ -385,15 +422,14 @@ export function MenuPage() {
             <BrandLogo size={36} className="ring-1 ring-kaytori-gold/30" />
           </a>
           <div className="min-w-0 flex-1 leading-none">
-            {/* Titre principal de la page (seul H1 public) : rendu visuel identique à l'ancien <p>. */}
-            <h1 className="truncate font-display text-[1.1rem] font-semibold tracking-tight text-kaytori-cream">
+            <Brand className="truncate font-display text-[1.1rem] font-semibold tracking-tight text-kaytori-cream">
               {SITE.nameAccent} Sushi
-            </h1>
+            </Brand>
             <p className="mt-1.5 whitespace-nowrap font-sans text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-kaytori-gold/85">
               Sushi · Wok · Thaï
             </p>
           </div>
-          <MenuSearch menu={menu} headerHeight={headerHeight} onSelect={onSearchSelect} />
+          <MenuSearch menu={fullMenu} headerHeight={headerHeight} onSelect={onSearchSelect} />
           <a
             href={`tel:+${SITE.callE164}`}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-kaytori-gold/40 px-3.5 font-sans text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-kaytori-goldLight transition-colors hover:border-kaytori-gold/70 active:bg-white/10 sm:min-h-[40px] sm:px-4 sm:text-[0.72rem]"
@@ -412,13 +448,22 @@ export function MenuPage() {
       <ReassuranceBand />
 
       {/* Couverture : bannière fixe sur PC / tablette ; carrousel (photos de l'admin) sur mobile. */}
-      <MenuCover />
+      {page === "menu" ? <MenuCover /> : null}
+
+      <div className="flex flex-col items-center bg-kaytori-page py-1">
+        {page === "formules" ? (
+          <h1 className="px-3 pt-5 text-center font-display text-[1.6rem] font-bold leading-tight tracking-tight text-kaytori-black sm:pt-7 sm:text-[2.1rem]">
+            Formules et promotions
+          </h1>
+        ) : null}
+        <OtherPageLink page={page} />
+      </div>
 
       <div ref={stickyRef} className="sticky top-14 z-20 shadow-[0_6px_16px_-10px_rgba(10,15,13,0.25)]">
         <nav className="border-b border-kaytori-black/[0.06] bg-[#fbf8f1]" aria-label="Catégories du menu">
           <ul
             ref={navRef}
-            className="relative mx-auto flex max-w-5xl list-none gap-5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 sm:px-6 [&::-webkit-scrollbar]:hidden"
+            className={`relative mx-auto flex ${page === "menu" ? "max-w-5xl" : "max-w-3xl"} list-none gap-5 overflow-x-auto overscroll-x-contain px-4 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-7 sm:px-6 [&::-webkit-scrollbar]:hidden`}
           >
             {SECTIONS.map(({ category }) => {
               const isActive = category === active;
@@ -458,7 +503,7 @@ export function MenuPage() {
 
       <main
         id="contenu-principal"
-        className="mx-auto max-w-5xl px-3 pb-12 pt-4 sm:px-6"
+        className={`mx-auto ${page === "menu" ? "max-w-5xl" : "max-w-3xl"} px-3 pb-12 pt-4 sm:px-6`}
       >
         <div className="space-y-8">
           <MenuSections menu={menu} sections={sections} highlightId={highlightId} />

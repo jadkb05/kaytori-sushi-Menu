@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <script>
+      // Chaque chargement, y compris « Actualiser », repart comme une première visite : haut de page et
+      // zoom normal (Safari iOS et le navigateur d'Instagram restaurent sinon position et zoom).
+      (function () {
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        var userActed = false;
+        var acted = function () {
+          userActed = true;
+        };
+        ["touchstart", "wheel", "keydown", "mousedown"].forEach(function (type) {
+          addEventListener(type, acted, { capture: true, passive: true, once: true });
+        });
+        // Position restaurée malgré tout : retour en haut, sauf lien direct ou client déjà actif.
+        var toTop = function () {
+          if (!userActed && !location.hash && scrollY > 0) scrollTo({ top: 0, behavior: "instant" });
+        };
+        // Lien vers un plat (#plat-…) : le navigateur n'y va qu'une fois les scripts reçus. On y va dès que
+        // le HTML est lu ; et si le client défile lui-même entre-temps, cette ancre d'ouverture est
+        // abandonnée pour que ni le navigateur ni React ne le déplacent ensuite.
+        var opening = location.hash;
+        var toAnchor = function () {
+          var target = location.hash && document.getElementById(location.hash.slice(1));
+          if (target && !userActed) target.scrollIntoView({ behavior: "instant" });
+        };
+        var dropAnchor = function () {
+          if (userActed && opening && location.hash === opening) history.replaceState(history.state, "", location.pathname + location.search);
+        };
+        addEventListener("scroll", dropAnchor, { passive: true });
+        // Onglet touché avant React : le navigateur y va seul ; l'ancre choisie reste, React n'y revient pas.
+        var pickAnchor = function (event) {
+          if (event.target.closest && event.target.closest('a[href^="#"]')) {
+            opening = "";
+            window.__anchorPicked = true;
+          }
+        };
+        addEventListener("click", pickAnchor, true);
+        addEventListener("load", function () {
+          removeEventListener("scroll", dropAnchor);
+          removeEventListener("click", pickAnchor, true);
+          toTop();
+        });
+        // Zoom ramené à 1 jusqu'à 500 ms après la lecture du HTML ; le pincement reste ensuite possible.
+        var viewport = document.querySelector('meta[name="viewport"]');
+        var original = viewport.content;
+        viewport.content = original + ", maximum-scale=1";
+        document.addEventListener("readystatechange", function restore() {
+          document.removeEventListener("readystatechange", restore);
+          toTop();
+          toAnchor();
+          setTimeout(function () {
+            viewport.content = original;
+          }, 500);
+        });
+      })();
+    </script>
+    <title>Formules et promotions — Kaytôri Sushi Casablanca</title>
+    <meta
+      name="description"
+      content="Formules Solo, Duo et Family, formules midi et box en promotion chez Kaytôri Sushi à Casablanca : affiches, prix et commande sur WhatsApp."
+    />
+    <link rel="canonical" href="https://www.kaytori.com/formules" />
+    <meta name="theme-color" content="#0a0f0d" />
+    <link rel="icon" type="image/png" href="/kaytori-logo-2026-64.png" />
+    <link rel="apple-touch-icon" href="/kaytori-logo-2026-180.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Kaytôri Sushi" />
+    <meta property="og:title" content="Formules et promotions — Kaytôri Sushi Casablanca" />
+    <meta
+      property="og:description"
+      content="Formules Solo, Duo et Family, formules midi et box en promotion : les offres de Kaytôri Sushi à Casablanca, à commander sur WhatsApp."
+    />
+    <meta property="og:url" content="https://www.kaytori.com/formules" />
+    <meta property="og:image" content="https://www.kaytori.com/og/kaytori-sushi-casablanca-1200x630.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Makis saumon et crevette tempura de Kaytôri Sushi" />
+    <meta property="og:locale" content="fr_MA" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Formules et promotions — Kaytôri Sushi Casablanca" />
+    <meta
+      name="twitter:description"
+      content="Formules Solo, Duo et Family, formules midi et box en promotion : les offres de Kaytôri Sushi à Casablanca, à commander sur WhatsApp."
+    />
+    <meta name="twitter:image" content="https://www.kaytori.com/og/kaytori-sushi-casablanca-1200x630.jpg" />
+    <meta name="twitter:image:alt" content="Makis saumon et crevette tempura de Kaytôri Sushi" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&subset=latin,latin-ext&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="antialiased text-kaytori-green bg-kaytori-cream">
+    <!-- Rempli au build par scripts/prerender.mjs (vraies formules, puis hydratées par React). -->
+    <div id="root"></div>
+    <script type="module" src="/src/formules/main.tsx"></script>
+  </body>
+</html>

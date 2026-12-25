@@ -15,6 +15,7 @@ import {
 } from "../data/formuleMidiAvailability";
 import { useOptionalMenu } from "../menu/MenuProvider";
 import { buildWhatsappOrderMessage, categoryLookupFromMenu, type CartLine } from "./buildOrderMessage";
+import { mergeCarts, readCart, writeCart } from "./cartStorage";
 import { EMPTY_CHECKOUT, type CheckoutDetails, type CheckoutInfo } from "./checkout";
 import {
   forgetSavedCheckout,
@@ -43,6 +44,8 @@ type CartContextValue = {
   decrement: (id: string) => void;
   removeLine: (id: string) => void;
   clear: () => void;
+  /** Change à chaque panier retrouvé (autre page, actualisation) : ce ne sont pas des ajouts à annoncer. */
+  restoreCount: number;
   whatsappOrderUrl: string;
   /** Lien WhatsApp du même message, complété des coordonnées client (récapitulatif final). */
   whatsappOrderUrlWith: (checkout: CheckoutDetails) => string;
@@ -61,8 +64,9 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  /** Panier en mémoire uniquement : un rechargement de la page repart d'un panier vide. */
+  /** Vide au premier rendu (identique au HTML prérendu), puis retrouvé juste après (cartStorage.ts). */
   const [lines, setLines] = useState<CartLine[]>([]);
+  const [restoreCount, setRestoreCount] = useState(0);
   /**
    * Coordonnées en mémoire, préremplies une seule fois au chargement depuis l'appareil : une saisie
    * ou un champ effacé n'est jamais écrasé ensuite.
@@ -111,6 +115,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
   /** Catégories du menu réellement chargé (Supabase ou statique) pour le message WhatsApp. */
   const menu = useOptionalMenu();
   const dishById = useMemo(() => new Map((menu?.items ?? []).map((it) => [it.id, it])), [menu]);
+
+  const menuRef = useRef(menu);
+  menuRef.current = menu;
+  const restored = useRef(false);
+  // Avant la restauration (effet suivant), rien n'est écrit : le panier enregistré ne doit pas être effacé.
+  useEffect(() => {
+    if (restored.current) writeCart(lines);
+  }, [lines]);
+  useEffect(() => {
+    const show = (next: (current: CartLine[]) => CartLine[]) => {
+      setLines(next);
+      setRestoreCount((n) => n + 1);
+    };
+    if (!restored.current) {
+      restored.current = true;
+      const saved = readCart(menuRef.current);
+      // Rien à retrouver : aucun changement d'état, sinon React hydraterait tout le menu d'un seul bloc.
+      if (saved.length > 0) show((added) => mergeCarts(saved, added));
+    }
+    // Bouton Retour : page ressortie telle quelle de la mémoire du navigateur, le panier a pu changer depuis.
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) show(() => readCart(menuRef.current));
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const midiBlockedForLine = useCallback(
     (lineId: string) => {
@@ -185,6 +215,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       decrement,
       removeLine,
       clear,
+      restoreCount,
       whatsappOrderUrl,
       whatsappOrderUrlWith,
       checkout,
@@ -202,6 +233,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       decrement,
       removeLine,
       clear,
+      restoreCount,
       whatsappOrderUrl,
       whatsappOrderUrlWith,
       checkout,

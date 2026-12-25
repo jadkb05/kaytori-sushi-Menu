@@ -5,7 +5,7 @@ import { HomePage } from "./HomePage";
 import { legacyMenuUrl } from "./legacyMenuHash";
 import { warmMenu } from "./warmMenu";
 
-/** Page d'accueil (/). Les anciens liens du menu (« /#formules-midi »…) repartent vers /menu. */
+/** Page d'accueil (/). Les anciens liens du menu (« /#formules-midi »…) repartent vers /menu ou /formules. */
 const menuUrl = legacyMenuUrl(window.location.hash);
 if (menuUrl) {
   window.location.replace(menuUrl);

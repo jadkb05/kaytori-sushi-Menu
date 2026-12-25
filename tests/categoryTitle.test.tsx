@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CartProvider } from "../src/cart/CartContext";
 import { rowsToMenu } from "../src/data/menuRows";
-import { getMenu, getStaticMenu } from "../src/data/menuSource";
+import { getMenu, getStaticMenu, type MenuSnapshot } from "../src/data/menuSource";
 import { categoryAnchorId, categoryDisplayTitle } from "../src/menu/menuDisplay";
 import { MenuProvider } from "../src/menu/MenuProvider";
 import { MenuPage } from "../src/pages/MenuPage";
@@ -45,6 +45,18 @@ function sectionTitles(html: string): { id: string; title: string }[] {
   });
 }
 
+/** HTML de /formules puis de /menu : à elles deux, les pages couvrent tout le menu, dans son ordre. */
+const renderBoth = (menu?: MenuSnapshot) =>
+  (["formules", "menu"] as const).map((page) =>
+    renderToStaticMarkup(
+      <MenuProvider menu={menu}>
+        <CartProvider>
+          <MenuPage page={page} />
+        </CartProvider>
+      </MenuProvider>,
+    ),
+  );
+
 describe("categoryDisplayTitle", () => {
   it("quantités du menu PDF", () => {
     expect(categoryDisplayTitle("Nigiri")).toBe("Nigiri (2 pcs)");
@@ -72,14 +84,8 @@ describe("categoryDisplayTitle", () => {
 
 describe("menu statique : titres affichés sur la page", () => {
   it("titres avec quantités, ordre et ancres inchangés, données intactes", async () => {
-    const html = renderToStaticMarkup(
-      <MenuProvider menu={REFERENCE_MENU}>
-        <CartProvider>
-          <MenuPage />
-        </CartProvider>
-      </MenuProvider>,
-    );
-    const titles = sectionTitles(html);
+    const [formulesHtml, html] = renderBoth(REFERENCE_MENU);
+    const titles = sectionTitles(formulesHtml + html);
     // MenuProvider scinde Formules & Promos en sections publiques ; le catalogue seed reste une seule catégorie.
     const { promoteFormulesCategory } = await import("../src/data/formulesMenu");
     const menu = promoteFormulesCategory(getStaticMenu());
@@ -103,13 +109,7 @@ describe("menu de production : titres affichés", () => {
     for (const c of menu.categories) {
       if (EXPECTED[c]) expect(categoryDisplayTitle(c)).toBe(EXPECTED[c]);
     }
-    const html = renderToStaticMarkup(
-      <MenuProvider>
-        <CartProvider>
-          <MenuPage />
-        </CartProvider>
-      </MenuProvider>,
-    );
+    const html = renderBoth().join("");
     expect(sectionTitles(html).map((t) => t.id)).toEqual(menu.categories.map(categoryAnchorId));
   });
 

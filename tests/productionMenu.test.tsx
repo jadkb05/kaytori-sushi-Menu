@@ -134,14 +134,18 @@ describe("menu affiché (mêmes fonctions que l'ancien chargement Supabase)", ()
     for (const id of Object.keys(PRODUCT_CUSTOMIZATIONS)) expect(menu.items.some((it) => it.id === id)).toBe(true);
   });
 
-  it("MenuProvider : menu complet dès le premier rendu, ni chargement ni écran d'erreur", () => {
-    const html = renderToStaticMarkup(
-      <MenuProvider>
-        <CartProvider>
-          <MenuPage />
-        </CartProvider>
-      </MenuProvider>,
-    );
+  it("MenuProvider : menu complet (/formules puis /menu) dès le premier rendu, ni chargement ni écran d'erreur", () => {
+    const html = (["formules", "menu"] as const)
+      .map((page) =>
+        renderToStaticMarkup(
+          <MenuProvider>
+            <CartProvider>
+              <MenuPage page={page} />
+            </CartProvider>
+          </MenuProvider>,
+        ),
+      )
+      .join("");
     expect(html).not.toContain("Chargement du menu");
     expect(html).not.toContain("Menu momentanément indisponible");
     for (const c of menu.categories) expect(html).toContain(`id="heading-${categoryAnchorId(c)}"`);
