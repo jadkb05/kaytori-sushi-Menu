@@ -59,10 +59,10 @@ const BANNERS = {
     photo: { src: "/banner/menu-sushis.jpg", srcSet: undefined, width: 1280, height: 645 },
     position: "object-[50%_40%]",
     href: MENU_PAGE_PATHS.formules,
-    link: "Formules et promotions",
+    link: "Formules & Promotions",
   },
   formules: {
-    title: "Formules et promotions",
+    title: "Formules & Promotions",
     Title: "h1",
     photo: HERO_PHOTO,
     // Photo sombre d'origine : éclaircie à l'affichage, le fichier (partagé avec l'accueil) ne change pas.

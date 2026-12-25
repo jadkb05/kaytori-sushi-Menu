@@ -559,7 +559,7 @@ async function m04Grid() {
     const p = await open("/formules", { view: [w, w < 700 ? 844 : 900, w < 700 ? 2 : 1, w < 1024], at: LUNCH });
     const banner = await p.evaluate(`(()=>{const s=document.querySelector("h1").closest("section"),r=e=>{const b=e.getBoundingClientRect();return{l:b.left,r:b.right,t:b.top,b:b.bottom,h:b.height}},i=s.querySelector("img"),a=s.querySelector("a"),h=document.querySelector("h1");return{s:r(s),h:r(h),a:r(a),href:a.getAttribute("href"),t:h.textContent,line:parseFloat(getComputedStyle(h).lineHeight),img:i.complete&&i.naturalWidth,page:document.documentElement.clientWidth}})()`); // page : largeur sans barre de défilement
     check(`formules ${w} px : bannière pleine largeur, titre sur une ligne et bouton centrés, hauteur ≤ 310 px`,
-      banner.img > 0 && banner.s.l === 0 && banner.s.r === banner.page && banner.s.h <= 310 && banner.t === "Formules et promotions" && banner.href === "/menu" && banner.h.h < 1.5 * banner.line &&
+      banner.img > 0 && banner.s.l === 0 && banner.s.r === banner.page && banner.s.h <= 310 && banner.t === "Formules & Promotions" && banner.href === "/menu" && banner.h.h < 1.5 * banner.line &&
       [banner.h, banner.a].every((e) => Math.abs((e.l + e.r) / 2 - banner.page / 2) < 1 && e.t >= banner.s.t && e.b <= banner.s.b) && banner.h.b < banner.a.t && banner.a.h >= 44, banner);
     const heights = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)`;
     const before = await p.evaluate(heights);
@@ -621,7 +621,7 @@ async function m04Banner() {
     const went = await p.until(`location.pathname==="/formules"&&document.readyState==="complete"`);
     await p.ready();
     const formules = await p.evaluate(read);
-    check(`bannière ${w} px : « Menu » et bouton « Formules et promotions » centrés, photo chargée, sans débordement`, menu.title === "Menu" && menu.link === "Formules et promotions" && menu.href === "/formules" && menu.centered && menu.photo && !menu.over, menu);
+    check(`bannière ${w} px : « Menu » et bouton « Formules & Promotions » centrés, photo chargée, sans débordement`, menu.title === "Menu" && menu.link === "Formules & Promotions" && menu.href === "/formules" && menu.centered && menu.photo && !menu.over, menu);
     check(`bannière ${w} px : hauteur, filtre, titre, séparateur et bouton identiques à /formules`, menu.same === formules.same, [menu.same, formules.same]);
     await p.click(`document.querySelector('#root a[href="/menu"]')`);
     check(`bannière ${w} px : aller et retour entre les deux pages`, went && (await p.until(`location.pathname==="/menu"`)) && p.errors.length === 0, p.errors);
