@@ -540,7 +540,7 @@ async function m04Pages() {
 
 /** Grille : deux cartes par ligne, affiches entières, prix, boutons, sans débordement, aux largeurs demandées. */
 async function m04Grid() {
-  const money = (n) => `${Number(n).toFixed(2).replace(".", ",")} DH`;
+  const money = (n) => `${Number(n).toFixed(2).replace(".", ",").replace(",00", "")} DH`;
   const widths = [320, 360, 375, 390, 430, 768, 1024, 1440];
   await Promise.all(widths.map(async (w) => {
     const p = await open("/formules", { view: [w, w < 700 ? 844 : 900, w < 700 ? 2 : 1, w < 1024], at: LUNCH });
@@ -548,6 +548,8 @@ async function m04Grid() {
     check(`formules ${w} px : bannière pleine largeur, titre sur une ligne et bouton centrés, hauteur ≤ 310 px`,
       banner.img > 0 && banner.s.l === 0 && banner.s.r === banner.page && banner.s.h <= 310 && banner.t === "Formules et promotions" && banner.href === "/menu" && banner.h.h < 1.5 * banner.line &&
       [banner.h, banner.a].every((e) => Math.abs((e.l + e.r) / 2 - banner.page / 2) < 1 && e.t >= banner.s.t && e.b <= banner.s.b) && banner.h.b < banner.a.t && banner.a.h >= 44, banner);
+    const heights = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)`;
+    const before = await p.evaluate(heights);
     // Une unité de chaque formule sans choix : état le plus chargé de la carte (« − », « + », pastille).
     await p.evaluate(`document.querySelectorAll('li[id^="plat-"] button[aria-label^="Ajouter"]:not([aria-haspopup])').forEach(b=>b.click())`);
     await p.evaluate(`Promise.all([...document.querySelectorAll('li[id^="plat-"] img')].map(i=>{i.loading="eager";return i.complete||new Promise(r=>{i.onload=i.onerror=r})}))`);
@@ -566,6 +568,9 @@ async function m04Grid() {
     }));
     check(`formules ${w} px : affiches entières, chargées, proportions gardées, vide < 3 %`, cards.every((c) => c.fit === "contain" && c.nat[0] > 0 && Math.abs(c.img.w / c.img.h / (c.nat[0] / c.nat[1]) - 1) < 0.03), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
     check(`formules ${w} px : affiche sous 45 % de la hauteur d'écran`, cards.every((c) => c.img.h < 0.45 * (w < 700 ? 844 : 900)), cards[0].img);
+    const after = await p.evaluate(heights);
+    check(`formules ${w} px : même hauteur de carte avec ou sans quantité`, before.length === after.length && before.every((h, i) => Math.abs(h - after[i]) < 0.5), { before, after });
+    check(`formules ${w} px : zone nom, prix et bouton compacte (≤ ${w < 768 ? 58 : 68} px sous l'affiche)`, cards.every((c) => c.card.b - c.img.b <= (w < 768 ? 58 : 68)), cards.map((c) => c.card.b - c.img.b));
     if (w >= 768) check(`formules ${w} px : cartes compactes (≤ 260 px, 350 avant M04-R1)`, cards.every((c) => c.card.w <= 260), cards[0].card);
     const apart = (a, b) => a.r <= b.l + 0.5 || b.r <= a.l + 0.5 || a.b <= b.t + 0.5 || b.b <= a.t + 0.5;
     const inside = (a, c) => a.l >= c.l && a.r <= c.r && a.b <= c.b;

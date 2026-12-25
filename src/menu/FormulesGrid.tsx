@@ -90,11 +90,18 @@ function PosterDialog({ item, onClose }: { item: YumloMenuItem; onClose: () => v
   );
 }
 
-/** Ronds « + » (doré) / « − » (blanc) : zone tactile de 40 px (36 sur petit écran). */
+/*
+ * « Cadre impérial » (maquette du client, carte de 176 × 231) : vert #0b3025, filets #bda064, nom #f5e9d1,
+ * prix #dfbc70, rond #dfbe6e et « + » #12382b.
+ */
+
+/** Ronds « + » (doré) / « − » (contour doré) : dessin de 26 à 30 px dans une zone tactile de 36 à 40 px. */
 const roundBtn =
-  "group/btn grid place-items-center rounded-full p-1 outline-none focus-visible:ring-2 focus-visible:ring-kaytori-green max-[389px]:p-0.5";
-const round =
-  "grid h-8 w-8 place-items-center rounded-full shadow-[0_3px_8px_-4px_rgba(0,36,27,0.45)] transition-transform group-active/btn:scale-95";
+  "group/btn grid h-9 w-9 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#dfbe6e] md:h-10 md:w-10";
+const round = "grid h-[26px] w-[26px] place-items-center rounded-full transition-transform group-active/btn:scale-95 md:h-[30px] md:w-[30px]";
+
+/** Prix de la carte, comme sur la maquette : « 139 » ; les centimes seulement s'il y en a. */
+const cardPrice = (mad: string) => formatPriceDH(mad).replace(/,00$/, "");
 
 /** Carte compacte : affiche entière, nom, prix (et ancien prix barré), « + » et « − ». */
 function FormuleCard({
@@ -128,8 +135,8 @@ function FormuleCard({
   return (
     <li id={dishAnchorId(item.id)} className="min-w-0 scroll-mt-8 touch-manipulation">
       <article
-        className={`flex h-full flex-col rounded-xl bg-kaytori-ivory p-1.5 text-kaytori-greenDark shadow-[0_6px_16px_-10px_rgba(0,36,27,0.35)] ring-1 transition-shadow duration-500 motion-reduce:transition-none ${
-          highlighted ? "ring-2 ring-kaytori-gold" : "ring-kaytori-gold/40"
+        className={`flex h-full flex-col rounded-xl border border-[#bda064] bg-[#0b3025] p-1.5 shadow-[0_4px_10px_-6px_rgba(0,36,27,0.4)] transition-shadow duration-500 motion-reduce:transition-none ${
+          highlighted ? "ring-2 ring-kaytori-gold" : ""
         }`}
       >
         <div className="relative">
@@ -137,19 +144,19 @@ function FormuleCard({
             type="button"
             onClick={() => onZoom(item)}
             aria-label={`Agrandir l'affiche ${item.name}`}
-            className={`relative block w-full cursor-zoom-in rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-kaytori-gold ${FORMULE_FRAME_ASPECT}`}
+            className={`relative block w-full cursor-zoom-in rounded-[5px] outline-none focus-visible:ring-2 focus-visible:ring-kaytori-gold ${FORMULE_FRAME_ASPECT}`}
           >
             <Poster
               item={item}
               eager={eager}
               sizes="(min-width: 580px) 250px, 46vw"
-              className="absolute inset-0 h-full w-full rounded-lg object-contain object-center"
+              className="absolute inset-0 h-full w-full rounded-[5px] object-contain object-center"
             />
           </button>
           {inCart > 0 ? (
             <span
               key={inCart}
-              className="absolute -right-1.5 -top-1.5 grid h-7 min-w-7 place-items-center rounded-full border-2 border-kaytori-ivory bg-kaytori-gold px-1.5 font-sans text-[0.75rem] font-bold tabular-nums text-kaytori-black motion-safe:animate-badge-pop"
+              className="absolute -right-1 -top-1 grid h-6 min-w-6 place-items-center rounded-full border-2 border-[#0b3025] bg-[#dfbe6e] px-1 font-sans text-[0.72rem] font-bold tabular-nums text-[#12382b] motion-safe:animate-badge-pop"
               aria-label={`${inCart} au panier`}
             >
               {inCart}
@@ -157,29 +164,28 @@ function FormuleCard({
           ) : null}
         </div>
 
-        <h3 className="px-1 pt-2 font-display text-[0.92rem] font-semibold leading-tight md:text-[1.02rem]">
+        <div aria-hidden className="mx-[3px] mt-1 h-px md:mt-[5px] shrink-0 bg-[#bda064]" />
+        {/* Nom sur une ligne, puis rangée de hauteur fixe : la carte ne bouge ni avec « − », ni avec l'horaire du midi. */}
+        <h3 className="truncate px-[3px] pt-0.5 font-display text-[0.8rem] font-medium leading-[1.25] text-[#f5e9d1] min-[375px]:text-[0.86rem] md:pt-1 md:text-[1rem]">
           {item.name}
         </h3>
-        {/* Moins de 360 px : prix puis boutons sur deux lignes, sinon « − » et « + » couperaient le prix. */}
-        <div className="mt-auto flex min-h-[2.75rem] items-center justify-between gap-1 pl-1 max-[359px]:flex-col max-[359px]:items-stretch max-[359px]:gap-1 max-[359px]:pt-0.5">
-          <p className="min-w-0 whitespace-nowrap font-display lining-nums tabular-nums max-[359px]:flex max-[359px]:flex-row-reverse max-[359px]:items-baseline max-[359px]:justify-end max-[359px]:gap-2">
+        <div className="flex h-[26px] items-center justify-between pl-[3px] md:h-[30px]">
+          <p className="flex min-w-0 flex-row-reverse items-baseline justify-end gap-1.5 whitespace-nowrap font-sans tabular-nums leading-none max-[359px]:gap-1">
             {oldPrice ? (
-              <span className="block text-[0.74rem] leading-tight text-kaytori-greenDark/70 md:text-[0.8rem]">
+              <span className="text-[0.7rem] text-[#f5e9d1]/70 max-[359px]:text-[0.62rem] md:text-[0.8rem]">
                 <span className="sr-only">Ancien prix : </span>
-                <s>{formatPriceDH(oldPrice)}</s>
+                <s>{cardPrice(oldPrice)}</s>
               </span>
             ) : null}
-            <span className="block text-[1.02rem] font-bold leading-tight max-[389px]:text-[0.92rem] md:text-[1.12rem]">
-              {formatPriceDH(item.priceMAD)} <span className="font-sans text-[0.62em] font-semibold">DH</span>
-            </span>
+            <span className="text-[0.82rem] font-bold text-[#dfbc70] min-[375px]:text-[0.92rem] md:text-[1.08rem]">{cardPrice(item.priceMAD)} DH</span>
           </p>
           {canOrder ? (
-            <div className={`flex shrink-0 items-center justify-end${midiUnknown ? " midi-when-open" : ""}`}>
+            <div className={`-mr-[5px] flex shrink-0 items-center${midiUnknown ? " midi-when-open" : ""}`}>
               {inCart > 0 ? (
-                <button type="button" onClick={removeOne} aria-label={`Retirer une unité de ${item.name} du panier`} className={roundBtn}>
-                  <span className={`${round} border border-kaytori-gold/50 bg-white text-kaytori-greenMid`} aria-hidden>
-                    <svg viewBox="0 0 20 20" className="h-[15px] w-[15px]">
-                      <path d="M4 10h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+                <button type="button" onClick={removeOne} aria-label={`Retirer une unité de ${item.name} du panier`} className={`${roundBtn} justify-items-end`}>
+                  <span className={`${round} border border-[#bda064] text-[#dfbe6e]`} aria-hidden>
+                    <svg viewBox="0 0 20 20" className="h-[14px] w-[14px]">
+                      <path d="M3 10h14" stroke="currentColor" strokeWidth="2.1" fill="none" />
                     </svg>
                   </span>
                 </button>
@@ -191,27 +197,26 @@ function FormuleCard({
                 aria-label={`Ajouter ${item.name} au panier`}
                 className={roundBtn}
               >
-                <span className={`${round} bg-[linear-gradient(135deg,#F9E39A_0%,#EBC447_55%,#D4A520_100%)] text-kaytori-greenMid`} aria-hidden>
-                  <svg viewBox="0 0 20 20" className="h-[15px] w-[15px]">
-                    <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+                <span className={`${round} bg-[#dfbe6e] text-[#12382b]`} aria-hidden>
+                  <svg viewBox="0 0 20 20" className="h-[14px] w-[14px]">
+                    <path d="M10 3v14M3 10h14" stroke="currentColor" strokeWidth="2.1" fill="none" />
                   </svg>
                 </span>
               </button>
             </div>
           ) : null}
+          {showBlocked ? (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              aria-label={`${item.name} : ${FORMULE_MIDI_UNAVAILABLE_LABEL}`}
+              className={`ml-1 min-w-0 max-w-[5.6rem] cursor-not-allowed text-right font-sans text-[0.66rem] font-medium leading-[1.2] text-[#f5e9d1]/80 [text-wrap:balance] md:max-w-[7rem] md:text-[0.76rem]${midiUnknown ? " midi-when-closed" : ""}`}
+            >
+              {FORMULE_MIDI_UNAVAILABLE_LABEL}
+            </button>
+          ) : null}
         </div>
-
-        {showBlocked ? (
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            aria-label={`${item.name} : ${FORMULE_MIDI_UNAVAILABLE_LABEL}`}
-            className={`inline-flex min-h-[40px] w-full cursor-not-allowed items-center justify-center rounded-full bg-kaytori-sage px-2 font-sans text-[0.72rem] font-semibold leading-tight text-kaytori-greenDark/75 [text-wrap:balance] md:text-[0.8rem]${midiUnknown ? " midi-when-closed" : ""}`}
-          >
-            {FORMULE_MIDI_UNAVAILABLE_LABEL}
-          </button>
-        ) : null}
       </article>
       {variantModal}
     </li>

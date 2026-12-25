@@ -67,11 +67,11 @@ describe("FormulesGrid : cadre unique", () => {
     const html = renderGrid([duo, zen]).replace(/<!-- -->/g, "");
     const [duoCard, zenCard] = html.split('<li id="plat-').slice(1);
     expect(duoCard).toMatch(/<h3[^>]*>Formule Duo<\/h3>/);
-    expect(duoCard).toContain("279,00 <span");
+    expect(duoCard).toContain(">279 DH</span>");
     expect(duoCard).not.toContain("<s>");
-    expect(zenCard).toContain("109,00 <span");
+    expect(zenCard).toContain(">109 DH</span>");
     expect(FORMULES_PROMOS_OLD_PRICE_MAD[zen.id]).toBe("134.00");
-    expect(zenCard).toContain("<s>134,00</s>");
+    expect(zenCard).toContain("<s>134</s>");
   });
 
   it("autorise la carte midi à 17h inclus Casablanca", async () => {
