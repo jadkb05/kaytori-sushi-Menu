@@ -77,16 +77,16 @@ function MenuCover() {
   );
 }
 
-/** /menu : passage discret vers les formules, sous la couverture. */
+/** /menu : passage vers les formules, sous la couverture ; même allure que « NOS FORMULES » sur la bannière. */
 function FormulesLink() {
   return (
     <div className="flex flex-col items-center bg-kaytori-page py-1">
       <a
         href={MENU_PAGE_PATHS.formules}
-        className="group inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 font-sans text-[0.9rem] font-semibold text-kaytori-green outline-none transition-colors hover:text-kaytori-greenDark focus-visible:ring-2 focus-visible:ring-kaytori-green/50"
+        className="group inline-flex min-h-[44px] items-center gap-2.5 rounded-full px-4 font-display text-[1.25rem] font-black leading-tight text-kaytori-gold outline-none focus-visible:ring-2 focus-visible:ring-kaytori-gold sm:text-[1.4rem]"
       >
-        <span className="border-b border-kaytori-gold/70 pb-0.5">Formules et promotions</span>
-        <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        <span className="border-b-2 border-kaytori-gold pb-0.5">Formules et promotions</span>
+        <ArrowIcon className="h-5 w-5 [stroke-width:2.2] transition-transform group-hover:translate-x-1" />
       </a>
     </div>
   );
