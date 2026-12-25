@@ -501,13 +501,21 @@ async function m04Pages() {
     const hero = await h.evaluate(`(()=>{const a=[...document.querySelectorAll("main section:first-of-type a")].map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim(),h:e.getAttribute("href"),l:r.left,r:r.right,top:r.top,b:r.bottom,fit:e.scrollWidth<=e.clientWidth}});return{a,w:innerWidth,vh:innerHeight,header:document.querySelector("header").innerText}})()`);
     check(`accueil ${view} : header sans « Commander »`, !/Commander/i.test(hero.header) && /Kaytôri Sushi/.test(hero.header), hero.header);
     const [m, f] = hero.a;
-    check(`accueil ${view} : « Menu » et « Formules et promotions », côte à côte, entiers et visibles`,
-      hero.a.length === 2 && m.t === "Menu" && m.h === "/menu" && f.t === "Formules et promotions" && f.h === "/formules" &&
-      Math.abs(m.top - f.top) < 2 && m.r < f.l && f.r <= hero.w && f.b <= hero.vh && m.fit && f.fit, hero);
-    if (view === "mobile") check("accueil mobile : boutons équilibrés, de même hauteur, centrés, avec de l'air sur les côtés",
-      Math.abs(m.b - m.top - (f.b - f.top)) < 1 && f.r - f.l < 1.75 * (m.r - m.l) && Math.abs(m.l - (hero.w - f.r)) < 2 && m.l >= 16, hero);
-    await h.click(byText('main a[href="/formules"]', "Formules et promotions"));
+    check(`accueil ${view} : « Menu » et « Formules & Promotions », bonnes destinations`,
+      hero.a.length === 2 && m.t === "Menu" && m.h === "/menu" && f.t === "Formules & Promotions" && f.h === "/formules", hero);
+    await h.click(byText('main a[href="/formules"]', "Formules & Promotions"));
     check(`accueil ${view} : le bouton ouvre /formules`, await h.until(`location.pathname==="/formules"&&${VISIBLE_DISHES}===${COUNTS["/formules"]}`));
+    await h.close();
+  }
+
+  for (const w of [320, 360, 375, 390, 430, 768, 1024, 1440]) {
+    const h = await open("/", { view: [w, w < 700 ? 844 : 900, 1, w < 1024] });
+    await sleep(1300); // fin de l'animation d'arrivée
+    const r = await h.evaluate(`(()=>{const w=document.documentElement.clientWidth,a=[...document.querySelectorAll("main section:first-of-type a")].map(e=>{const r=e.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(e);const t=g.getBoundingClientRect(),c=getComputedStyle(e);return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height,tw:t.width,th:t.height,off:Math.abs((t.left+t.right-r.left-r.right)/2)+Math.abs((t.top+t.bottom-r.top-r.bottom)/2),st:["backgroundColor","color","fontFamily","fontSize","fontWeight","borderRadius","boxShadow"].map(k=>c[k]).join("|")}});return{a,w,vh:innerHeight,over:document.documentElement.scrollWidth>w}})()`);
+    const [m, f] = r.a;
+    check(`accueil ${w} px : deux boutons de mêmes dimensions et de même style`, Math.abs(m.w - f.w) < 0.1 && m.h === f.h && m.st === f.st, r);
+    check(`accueil ${w} px : largeur réglée sur le texte (marges de 12 à 28 px), sur une ligne, textes centrés`, f.w - f.tw >= 23 && f.w - f.tw <= 57 && f.th < 30 && m.off < 1.5 && f.off < 1.5, r);
+    check(`accueil ${w} px : ${w < 350 ? "empilés" : "côte à côte"}, sans chevauchement ni débordement`, (w < 350 ? m.b < f.t && m.l === f.l : m.t === f.t && f.l - m.r >= 8) && m.l >= 12 && f.r <= r.w - 12 && f.b < r.vh && !r.over, r);
     await h.close();
   }
 
@@ -581,7 +589,7 @@ async function m04Grid() {
     if (w >= 768) check(`formules ${w} px : cartes compactes (≤ 260 px, 350 avant M04-R1)`, cards.every((c) => c.card.w <= 260), cards[0].card);
     // Affiches : textes et prix dans les 42 % du haut, logo en bas entre 38 et 62 % de la largeur.
     const clear = (c) => c.ctl.t > c.img.t + 0.42 * c.img.h && c.ctl.l > c.img.l + 0.58 * c.img.w;
-    const inside = (a, c) => a.l >= c.l + 2 && a.r <= c.r - 2 && a.b <= c.b - 2;
+    const inside = (a, c) => a.l > c.l && [c.r - a.r, c.b - a.b].every((d) => d >= 1.5 && d <= 3); // à quelques pixels de l'angle
     check(`formules ${w} px : contrôles dans le coin de l'affiche, sans masquer ses textes ni son logo ; boutons ≥ 36 px`, cards.every((c) => inside(c.ctl, c.img) && clear(c) && c.plus.w >= 36 && c.plus.h >= 36 && (!c.minus || c.minus.h >= 36)), cards.filter((c) => !inside(c.ctl, c.img) || !clear(c)).map((c) => [c.id, c.ctl, c.img]));
     const plusAfter = await p.evaluate(plusAt);
     check(`formules ${w} px : le « + » ne bouge pas quand la quantité apparaît`, plusBefore.every((v, i) => Math.abs(v[0] - plusAfter[i][0]) < 1 && Math.abs(v[1] - plusAfter[i][1]) < 1));

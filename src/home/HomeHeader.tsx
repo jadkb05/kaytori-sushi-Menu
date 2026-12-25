@@ -7,12 +7,14 @@ import { HOME_SECTIONS, MENU_PATH } from "./homeContent";
 const focusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-home-lantern focus-visible:ring-offset-2 focus-visible:ring-offset-home-night";
 
-/** Bouton doré principal : mène toujours au menu digital existant. */
+/** Bouton doré principal : mène au menu digital, sauf autre destination précisée. */
 export function OrderLink({
+  href = MENU_PATH,
   className = "",
   children,
   icon,
 }: {
+  href?: string;
   className?: string;
   children: string;
   /** Icône à côté du libellé. */
@@ -20,7 +22,7 @@ export function OrderLink({
 }) {
   return (
     <a
-      href={MENU_PATH}
+      href={href}
       className={`group inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-full bg-home-lantern px-6 font-sans text-[0.95rem] font-semibold text-home-night shadow-[0_8px_24px_-10px_rgba(217,173,91,0.7)] transition-colors hover:bg-home-lanternSoft ${focusRing} ${className}`}
     >
       {icon}

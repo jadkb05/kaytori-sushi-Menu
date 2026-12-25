@@ -12,6 +12,9 @@ const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-home-lan
 /** « @kaytorisushi » depuis l'URL du profil Instagram. */
 const instagramHandle = SITE.instagram.split("/").filter(Boolean).pop();
 
+const HERO_BUTTON =
+  "min-h-[52px] whitespace-nowrap text-[1rem] sm:px-7 max-sm:min-h-[48px] max-sm:px-3 max-sm:text-[clamp(0.77rem,3.45vw,0.92rem)] max-[349px]:px-6 max-[349px]:text-[0.92rem]";
+
 /**
  * Hero : photo pleine largeur, ambiance tamisée. Le texte occupe la zone sombre de l'image ;
  * une courbe crème cernée d'or fait la transition vers « L'art des saveurs ».
@@ -59,22 +62,17 @@ function Hero() {
               className="block h-auto w-full drop-shadow-[0_2px_18px_rgba(0,0,0,0.55)]"
             />
           </h1>
+          {/* Deux boutons identiques : la grille donne à « Menu » la largeur du plus long. Empilés sous 350 px. */}
           <div
-            className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 motion-safe:animate-hero-rise max-sm:mt-7 max-sm:flex-nowrap max-sm:justify-center max-sm:gap-x-3 lg:mt-9"
+            className="mt-8 grid w-fit grid-cols-2 gap-4 motion-safe:animate-hero-rise max-sm:mx-auto max-sm:mt-7 max-sm:gap-2 max-[349px]:grid-cols-1 max-[349px]:gap-2.5 lg:mt-9"
             style={{ animationDelay: "260ms" }}
           >
-            <OrderLink
-              className="min-h-[52px] px-8 text-[1rem] max-sm:min-h-[48px] max-sm:min-w-[clamp(5.75rem,30vw,8rem)] max-sm:whitespace-nowrap max-sm:px-4 max-sm:text-[clamp(0.8rem,3.6vw,0.92rem)]"
-              icon={null}
-            >
+            <OrderLink className={HERO_BUTTON} icon={null}>
               Menu
             </OrderLink>
-            <a
-              href={FORMULES_PATH}
-              className={`inline-flex min-h-[52px] items-center justify-center rounded-full border border-home-lantern/60 bg-home-night/30 px-7 font-sans text-[0.98rem] text-white backdrop-blur-[3px] transition-colors hover:border-home-lantern hover:text-home-lanternSoft max-sm:min-h-[48px] max-sm:whitespace-nowrap max-sm:px-4 max-sm:text-[clamp(0.8rem,3.6vw,0.92rem)] ${focusRing} focus-visible:ring-offset-home-night`}
-            >
-              Formules et promotions
-            </a>
+            <OrderLink href={FORMULES_PATH} className={HERO_BUTTON} icon={null}>
+              Formules & Promotions
+            </OrderLink>
           </div>
         </div>
       </div>

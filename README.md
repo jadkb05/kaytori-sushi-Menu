@@ -8,7 +8,7 @@ Stack : Vite 5, React 19, TypeScript, Tailwind CSS. Site statique, aucun backend
 Pages HTML (build multi-pages Vite) :
 
 - `/` (`index.html` → `src/home/main.tsx`) : page d'accueil du restaurant. Ses boutons « Menu »
-  et « Commander maintenant » mènent à `/menu`, « Formules et promotions » à `/formules`. Les anciens liens
+  et « Commander maintenant » mènent à `/menu`, « Formules & Promotions » à `/formules`. Les anciens liens
   `/#formules-midi`, `/#promos`, `/#menu-cat-…` sont redirigés vers la bonne page, avec leur ancre.
 - `/menu` (`menu/index.html` → `src/main.tsx`) : menu digital, panier et commande WhatsApp
   (réécriture dans `vercel.json`, reproduite en dev / preview par `vite.config.ts`). Commence par Starters.

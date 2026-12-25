@@ -156,7 +156,7 @@ function FormuleCard({
           </button>
           {canOrder ? (
             <div
-              className={`absolute bottom-[3px] right-[3px] flex flex-col items-center rounded-full border p-[3px] md:flex-row ${
+              className={`absolute bottom-[2px] right-[2px] flex flex-col items-center rounded-full border p-px md:flex-row ${
                 inCart > 0 ? "gap-px border-[#bda064] bg-[#0b3025]/95 md:gap-1" : "border-transparent"
               }${midiUnknown ? " midi-when-open" : ""}`}
             >
