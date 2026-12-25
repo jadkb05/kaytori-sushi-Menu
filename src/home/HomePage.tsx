@@ -76,13 +76,13 @@ function Hero() {
               className="block h-auto w-full drop-shadow-[0_2px_18px_rgba(0,0,0,0.55)]"
             />
           </h1>
-          {/* Deux boutons identiques : la grille donne à « Voir le menu » la largeur du plus long. Empilés sous 350 px. */}
+          {/* Deux boutons identiques : la grille donne à « Voir le Menu » la largeur du plus long. Empilés sous 350 px. */}
           <div
             className="mt-8 grid w-fit grid-cols-2 gap-4 motion-safe:animate-hero-rise max-lg:portrait:mx-auto max-lg:portrait:!mt-[6svh] max-sm:mx-auto max-sm:mt-7 max-sm:gap-2 max-[349px]:grid-cols-1 max-[349px]:gap-2.5 lg:mt-9"
             style={{ animationDelay: "260ms" }}
           >
             <OrderLink className={HERO_BUTTON} icon={null}>
-              Voir le menu
+              Voir le Menu
             </OrderLink>
             <OrderLink href={FORMULES_PATH} className={HERO_BUTTON} icon={null}>
               Formules & Promotions

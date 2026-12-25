@@ -7,7 +7,7 @@
  * ci-dessous correspondent toujours au menu statique.
  */
 
-/** Menu digital (destination des boutons « Voir le menu » et « Commander »). */
+/** Menu digital (destination des boutons « Voir le Menu » et « Commander »). */
 export const MENU_PATH = "/menu";
 
 /** Page des formules et promotions. */

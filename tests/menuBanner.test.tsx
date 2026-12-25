@@ -34,7 +34,7 @@ describe("bannière de /menu", () => {
     const neutral = (file: string) =>
       banner(file).section
         .replace(/<img [^>]*>/, "<img>").replace(/(menu|formules)-titre/g, "titre").replace(/<(\/?)h[12]/g, "<$1h")
-        .replace(/href="[^"]*"/, "").replace(/>(Menu|Formules &amp; Promotions|Voir le menu)</g, "><");
+        .replace(/href="[^"]*"/, "").replace(/>(Menu|Formules &amp; Promotions|Voir le Menu)</g, "><");
     expect(neutral("menu/index.html")).toBe(neutral("formules/index.html"));
   });
 });
