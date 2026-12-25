@@ -48,13 +48,14 @@ describe("<head> du menu (/menu) : title, description, canonical", () => {
     expect(menu.titles[0].length).toBeLessThanOrEqual(60);
   });
 
+  // Sur place, à emporter, livraison et quartier : services et texte de la fiche Google (25/12/2026).
   it("meta description naturelle, sans promesse non confirmée", () => {
     const d = menu.meta("name", "description");
-    for (const word of ["Kaytôri Sushi", "Casablanca", "sushi", "wok", "thaï", "Consultez la carte", "commandez"]) {
+    for (const word of ["Kaytôri Sushi", "Casablanca", "sushi", "wok", "thaï", "prix", "Consultez la carte", "commandez", "à emporter ou en livraison"]) {
       expect(d).toContain(word);
     }
     expect(d.length).toBeLessThanOrEqual(160);
-    expect(d.toLowerCase()).not.toMatch(/livraison|gratuit|réserv|meilleur|n°1/);
+    expect(d.toLowerCase()).not.toMatch(/livraison (rapide|gratuite|offerte)|gratuit|réserv|meilleur|n°1/);
   });
 
   it("canonical unique vers /menu", () => {
@@ -90,12 +91,12 @@ describe("<head> de l'accueil (/) : title, description, canonical", () => {
 
   it("meta description naturelle, distincte du menu, sans promesse non confirmée", () => {
     const d = meta("name", "description");
-    for (const word of ["Kaytôri Sushi", "Casablanca", "sushi", "wok", "thaï", "commandez"]) {
+    for (const word of ["Kaytôri Sushi", "Casablanca", "sushi", "wok", "thaï", "quartier Californie", "Sur place, à emporter ou en livraison", "commandez"]) {
       expect(d).toContain(word);
     }
     expect(d.length).toBeLessThanOrEqual(160);
     expect(d).not.toBe(menu.meta("name", "description"));
-    expect(d.toLowerCase()).not.toMatch(/livraison|gratuit|réserv|meilleur|n°1/);
+    expect(d.toLowerCase()).not.toMatch(/livraison (rapide|gratuite|offerte)|gratuit|réserv|meilleur|n°1/);
   });
 
   it("canonical unique vers la racine du domaine Vercel actuel", () => {
