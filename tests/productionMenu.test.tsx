@@ -99,7 +99,7 @@ describe("menu affiché (mêmes fonctions que l'ancien chargement Supabase)", ()
     }
   });
 
-  it("Formule Midi : offres repérées par leur section ; lun–ven 11h30–17h (Casablanca)", () => {
+  it("Formule Midi : offres repérées par leur section ; tous les jours 11h30–17h (Casablanca)", () => {
     const midi = menu.items.filter((it) => it.formuleSectionId === "formule-midi");
     expect(midi.length).toBeGreaterThan(0);
     expect(midi.every(isFormuleMidiOffer)).toBe(true);
@@ -109,7 +109,8 @@ describe("menu affiché (mêmes fonctions que l'ancien chargement Supabase)", ()
     expect(isFormuleMidiAvailableAt(casablancaLocalToUtc(2026, 11, 3, 11, 29))).toBe(false); // mardi 11:29
     expect(isFormuleMidiAvailableAt(casablancaLocalToUtc(2026, 11, 3, 17, 0))).toBe(true); // mardi 17:00
     expect(isFormuleMidiAvailableAt(casablancaLocalToUtc(2026, 11, 3, 17, 1))).toBe(false); // mardi 17:01
-    expect(isFormuleMidiAvailableAt(casablancaLocalToUtc(2026, 11, 7, 12, 0))).toBe(false); // samedi 12:00
+    expect(isFormuleMidiAvailableAt(casablancaLocalToUtc(2026, 11, 7, 12, 0))).toBe(true); // samedi 12:00
+    expect(isFormuleMidiAvailableAt(casablancaLocalToUtc(2026, 11, 8, 12, 0))).toBe(true); // dimanche 12:00
   });
 
   it("liens profonds des sections formules résolus sur le menu de production", () => {

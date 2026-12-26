@@ -1,5 +1,5 @@
 /**
- * Disponibilité Formule Midi — Africa/Casablanca, lun–ven 11:30–17:00.
+ * Disponibilité Formule Midi — Africa/Casablanca, tous les jours 11:30–17:00.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -59,7 +59,7 @@ describe("isFormuleMidiOffer", () => {
 });
 
 describe("isFormuleMidiAvailableAt (Casablanca)", () => {
-  // 2026-10-26 = lundi ; 2026-10-24 = samedi ; 2026-10-25 = dimanche
+  // 2026-10-26 = lundi ; 2026-10-31 = samedi ; 2026-11-01 = dimanche
   it("lundi 11:29 indisponible, 11:30 disponible", () => {
     expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 26, 11, 29))).toBe(false);
     expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 26, 11, 30))).toBe(true);
@@ -71,7 +71,7 @@ describe("isFormuleMidiAvailableAt (Casablanca)", () => {
     expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 26, 17, 1))).toBe(false);
   });
 
-  it.each([26, 27, 28, 29, 30])("jour ouvré %i : 15h et 17h inclus disponibles", (day) => {
+  it.each([26, 27, 28, 29, 30, 31])("lundi à samedi, %i octobre : 15h et 17h inclus disponibles", (day) => {
     expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, day, 15, 0))).toBe(true);
     const end = atCasablanca(2026, 10, day, 17, 0);
     expect(isFormuleMidiAvailableAt(end)).toBe(true);
@@ -86,13 +86,14 @@ describe("isFormuleMidiAvailableAt (Casablanca)", () => {
     expect(isFormuleMidiAvailableAt(new Date("2026-07-06T16:00:01Z"))).toBe(false);
   });
 
-  it("samedi et dimanche indisponibles toute la journée", () => {
-    expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 24, 12, 30))).toBe(false);
-    expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 24, 13, 0))).toBe(false);
-    expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 24, 11, 30))).toBe(false);
-    expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 25, 11, 30))).toBe(false);
-    expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 25, 12, 0))).toBe(false);
-    expect(isFormuleMidiAvailableAt(atCasablanca(2026, 10, 25, 14, 59))).toBe(false);
+  it.each([
+    ["samedi", 10, 31],
+    ["dimanche", 11, 1],
+  ])("%s : même créneau que la semaine", (_, month, day) => {
+    expect(isFormuleMidiAvailableAt(atCasablanca(2026, month, day, 11, 29))).toBe(false);
+    expect(isFormuleMidiAvailableAt(atCasablanca(2026, month, day, 11, 30))).toBe(true);
+    expect(isFormuleMidiAvailableAt(atCasablanca(2026, month, day, 17, 0))).toBe(true);
+    expect(isFormuleMidiAvailableAt(atCasablanca(2026, month, day, 17, 1))).toBe(false);
   });
 
   it("vendredi dans le créneau, hors créneau", () => {
@@ -116,7 +117,7 @@ describe("nextFormuleMidiAvailabilityChangeAt", () => {
     expect(isFormuleMidiAvailableAt(next)).toBe(false);
   });
 
-  it("avant 11:30 un jour ouvré → 11:30 le même jour", () => {
+  it("avant 11:30 → 11:30 le même jour", () => {
     const at = atCasablanca(2026, 10, 26, 11, 29);
     const next = nextFormuleMidiAvailabilityChangeAt(at);
     const wall = getCasablancaWallClock(next);
@@ -127,24 +128,20 @@ describe("nextFormuleMidiAvailabilityChangeAt", () => {
     expect(isFormuleMidiAvailableAt(next)).toBe(true);
   });
 
-  it("après 17:00 vendredi → lundi suivant 11:30", () => {
-    const at = atCasablanca(2026, 10, 30, 18, 0);
-    const next = nextFormuleMidiAvailabilityChangeAt(at);
-    const wall = getCasablancaWallClock(next);
-    expect(wall.weekday).toBe("Mon");
-    expect(wall.hour).toBe(11);
-    expect(wall.minute).toBe(30);
+  it.each([
+    ["vendredi soir → samedi", 10, 30, "Sat", 31],
+    ["samedi soir → dimanche (changement de mois)", 10, 31, "Sun", 1],
+    ["dimanche soir → lundi", 11, 1, "Mon", 2],
+  ])("après 17:00, %s 11:30", (_, month, day, weekday, nextDay) => {
+    const next = nextFormuleMidiAvailabilityChangeAt(atCasablanca(2026, month, day, 18, 0));
+    expect(getCasablancaWallClock(next)).toMatchObject({ weekday, day: nextDay, hour: 11, minute: 30, second: 0 });
+    expect(isFormuleMidiAvailableAt(new Date(next.getTime() - 1))).toBe(false);
     expect(isFormuleMidiAvailableAt(next)).toBe(true);
   });
 
-  it("samedi → lundi 11:30", () => {
-    const at = atCasablanca(2026, 10, 24, 10, 0);
-    const next = nextFormuleMidiAvailabilityChangeAt(at);
-    const wall = getCasablancaWallClock(next);
-    expect(wall.weekday).toBe("Mon");
-    expect(wall.day).toBe(26);
-    expect(wall.hour).toBe(11);
-    expect(wall.minute).toBe(30);
+  it("samedi matin → 11:30 le même jour", () => {
+    const next = nextFormuleMidiAvailabilityChangeAt(atCasablanca(2026, 10, 24, 10, 0));
+    expect(getCasablancaWallClock(next)).toMatchObject({ weekday: "Sat", day: 24, hour: 11, minute: 30 });
   });
 });
 

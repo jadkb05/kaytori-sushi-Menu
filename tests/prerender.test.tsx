@@ -136,8 +136,11 @@ describe("scripts de tête = règles de l'application", () => {
     }
   });
 
-  it("week-end : fermé, même à midi", () => {
-    for (const at of ["2026-10-31T12:00:00Z", "2026-11-01T12:00:00Z"]) expect(flagAt(new Date(at))).toBe("closed");
+  it("week-end : ouvert à midi, fermé le soir", () => {
+    for (const day of ["2026-10-31", "2026-11-01"]) {
+      expect(flagAt(new Date(`${day}T12:00:00Z`))).toBe("open");
+      expect(flagAt(new Date(`${day}T18:00:00Z`))).toBe("closed");
+    }
   });
 
   it.each(["", "#", "#formules-midi", "#Formules-Midi", "#promos", "#menu-cat-box-promotion", "#menu-cat-special-roll", "#infos", "#%E0%A4%A"])(

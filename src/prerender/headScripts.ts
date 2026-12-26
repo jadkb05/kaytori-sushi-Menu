@@ -14,9 +14,9 @@ import { FORMULES_HASH, MENU_HASH } from "../home/legacyMenuHash";
 /** /formules : pose html[data-midi="open"|"closed"] selon l'heure de Casablanca (cf. useFormuleMidiState). */
 export const MIDI_FLAG_SCRIPT =
   `(function(){try{var d=new Date(),p={};new Intl.DateTimeFormat("en-US",{timeZone:${JSON.stringify(FORMULE_MIDI_TIME_ZONE)},` +
-  `weekday:"short",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d).forEach(function(x){p[x.type]=x.value});` +
+  `hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(d).forEach(function(x){p[x.type]=x.value});` +
   `var m=+p.hour*60+ +p.minute+p.second/60+d.getUTCMilliseconds()/60000;` +
-  `document.documentElement.setAttribute("data-midi",!/^S/.test(p.weekday)&&m>=${MIDI_START_MINUTES}&&m<=${MIDI_END_MINUTES}?"open":"closed")}catch(e){}})()`;
+  `document.documentElement.setAttribute("data-midi",m>=${MIDI_START_MINUTES}&&m<=${MIDI_END_MINUTES}?"open":"closed")}catch(e){}})()`;
 
 /**
  * Les boutons prérendus sont visibles avant l'arrivée de JavaScript : les clics faits entre-temps sont

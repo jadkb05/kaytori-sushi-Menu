@@ -141,7 +141,7 @@ export const MENU_SHORTCUTS = [
   {
     hash: "formules-midi",
     label: "Formules midi",
-    detail: "Du lundi au vendredi, de 11h30 à 17h",
+    detail: "Tous les jours, de 11h30 à 17h",
   },
   {
     hash: "formules-solo-duo-family",
