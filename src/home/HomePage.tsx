@@ -331,6 +331,7 @@ function PracticalInfo() {
         <h2 id="infos-title" className="mt-4 text-center font-display text-[2.5rem] font-semibold leading-[1.05] sm:text-[3.4rem]">
           Infos pratiques
         </h2>
+        <p className="mx-auto mt-4 max-w-[44rem] text-center font-sans text-[1.02rem] leading-relaxed text-white/75">{SITE.presentation}</p>
         <div className="mt-6 grid gap-7 border-t border-home-lantern/30 pt-7 font-sans sm:mt-8 sm:gap-10 sm:pt-9 text-[1.02rem] leading-relaxed md:grid-cols-3 md:gap-0 md:divide-x md:divide-white/10">
           <div className="md:pr-10">
             <h3 className={headingClass}>Adresse</h3>

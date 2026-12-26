@@ -20,6 +20,9 @@ export const SITE = {
   whatsappE164: "212675565913",
 
   /** Adresse officielle (confirmée par le restaurant), identique au JSON-LD d'index.html. */
+  /** Présentation (accueil, « Infos pratiques »). */
+  presentation:
+    "Kaytôri Sushi est un restaurant de cuisine asiatique situé dans le quartier Californie à Casablanca. Découvrez nos sushis, woks et spécialités thaïlandaises, sur place, à emporter ou en livraison.",
   address: "Les Perles de Californie, Mag. 5, Av. Al Hachmi Al Filali, Casablanca",
 
   instagram: "https://www.instagram.com/kaytorisushi/",
