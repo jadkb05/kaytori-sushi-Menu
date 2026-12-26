@@ -20,7 +20,7 @@ export const MIDI_END_MINUTES = MIDI_END.hour * 60 + MIDI_END.minute;
 export const FORMULE_MIDI_UNAVAILABLE_LABEL = "Disponible de 11h30 à 17h";
 
 /** Indication sous le titre de la section Formule Midi. */
-export const FORMULE_MIDI_SCHEDULE_HINT = "Tous les jours, de 11h30 à 17h uniquement.";
+export const FORMULE_MIDI_SCHEDULE_HINT = "Disponible tous les jours, de 11h30 à 17h.";
 
 export const FORMULE_MIDI_CART_BLOCK_MESSAGE =
   "Les formules de midi ne sont commandables que de 11 h 30 à 17 h (heure de Casablanca). Retirez-les du panier ou réessayez pendant ce créneau.";
