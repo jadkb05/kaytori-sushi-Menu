@@ -10,6 +10,7 @@ import { FORMULE_MIDI_SCHEDULE_HINT } from "../src/data/formuleMidiAvailability"
 import { menuForPage } from "../src/data/menuPages";
 import { getMenu } from "../src/data/menuSource";
 import { HomePage } from "../src/home/HomePage";
+import { renderPages } from "../src/entry-server";
 import { dishMenuHref, FEATURED_DISHES, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, FORMULES_PATH, HERO_PHOTO, HERO_TITLE_IMAGE } from "../src/home/homeContent";
 import { legacyMenuUrl } from "../src/home/legacyMenuHash";
 import { MENU_DEEP_LINKS, resolveDishDeepLink, resolveMenuDeepLink } from "../src/menu/menuDeepLinks";
@@ -176,8 +177,11 @@ describe("homeContent : aligné sur le menu publié", () => {
   });
 
   it("accès directs : liens profonds existants du menu, horaire du midi identique au menu", () => {
-    for (const s of MENU_SHORTCUTS) expect(MENU_DEEP_LINKS, s.hash).toContain(s.hash);
-    const midi = MENU_SHORTCUTS.find((s) => s.hash === "formules-midi")!;
+    const formules = renderPages().find((p) => p.file === "formules/index.html")!.html;
+    for (const s of MENU_SHORTCUTS) expect(formules, s.hash).toContain(` id="${s.hash}"`);
+    // Les anciennes ancres restent reconnues (liens déjà partagés).
+    expect(MENU_DEEP_LINKS).toEqual(["formules-solo-duo-family", "formules-midi", "promos"]);
+    const midi = MENU_SHORTCUTS.find((s) => s.hash === "menu-cat-formules-midi")!;
     expect(FORMULE_MIDI_SCHEDULE_HINT.toLowerCase()).toContain(midi.detail.toLowerCase());
   });
 });

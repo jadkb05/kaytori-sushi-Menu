@@ -140,20 +140,20 @@ export const FEATURED_DISHES: readonly FeaturedDish[] = [
   },
 ];
 
-/** Accès directs aux sections de la page des formules (liens profonds existants, cf. menuDeepLinks.ts). */
+/** Accès directs aux sections de /formules : identifiants réels de la page. Les anciennes ancres (#formules-midi…) restent reconnues, cf. menuDeepLinks.ts. */
 export const MENU_SHORTCUTS = [
   {
-    hash: "formules-midi",
+    hash: "menu-cat-formules-midi",
     label: "Formules midi",
     detail: "Tous les jours, de 11h30 à 17h",
   },
   {
-    hash: "formules-solo-duo-family",
+    hash: "menu-cat-formules-solo-duo-family",
     label: "Formules Solo, Duo & Family",
     detail: "Des formules pour un, deux ou toute la famille",
   },
   {
-    hash: "promos",
+    hash: "menu-cat-box-promotion",
     label: "Promos",
     detail: "Les offres du moment",
   },
