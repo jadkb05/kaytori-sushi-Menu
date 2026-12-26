@@ -59,8 +59,26 @@ function warmMenuFromHome(): Plugin {
   };
 }
 
+/**
+ * Pages prérendues : le contenu est déjà dans le HTML, les scripts passent donc après la photo, les polices et
+ * les styles. Un bouton touché avant leur arrivée est rejoué (EARLY_CLICKS_SCRIPT, src/prerender/headScripts.ts).
+ */
+function scriptsAfterContent(): Plugin {
+  return {
+    name: "scripts-after-content",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (html) =>
+        html
+          .replace(/<script type="module"/g, '<script type="module" fetchpriority="low"')
+          .replace(/<link rel="modulepreload"/g, '<link rel="modulepreload" fetchpriority="low"'),
+    },
+  };
+}
+
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [menuHtmlRewrites(), warmMenuFromHome(), react()],
+  plugins: [menuHtmlRewrites(), warmMenuFromHome(), scriptsAfterContent(), react()],
   define: {
     /** Année du copyright dans le HTML prérendu ; remplacée par celle de l'appareil après l'hydratation. */
     __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),

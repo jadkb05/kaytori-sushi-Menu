@@ -13,7 +13,7 @@ const prerendered = renderPages().find((p) => p.file === "menu/index.html")!.htm
 describe("premier affichage de /menu (HTML prérendu)", () => {
   it("#root reçoit le vrai menu : en-tête Kaytôri, un seul H1, plus de message de chargement", () => {
     expect(template.split('<div id="root"></div>')).toHaveLength(2);
-    expect(prerendered).toContain(`${SITE.nameAccent}<!-- --> Sushi</h1>`);
+    expect(prerendered).toContain(`${SITE.nameAccent}<!-- --> Sushi</p>`);
     expect(prerendered.match(/<h1/g)).toHaveLength(1);
     expect(template + prerendered).not.toContain("Chargement du menu");
   });

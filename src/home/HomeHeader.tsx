@@ -68,7 +68,6 @@ export function HomeHeader() {
     >
       <div className="relative isolate">
         <SiteHeaderBar
-          Brand="p"
           end={
             <button
               ref={toggleRef}

@@ -106,9 +106,9 @@ describe("page d'accueil : structure", () => {
     expect(page).toContain(`alt="${HERO_PHOTO.alt}"`);
     const sources = imgs.flatMap((a) => (a.match(/srcSet="([^"]*)"/i)?.[1] ?? "").split(",")).map((c) => c.trim().split(" ")[0]);
     for (const src of sources.filter((s) => s.startsWith("/accueil/"))) expect(existsSync(publicFile(src)), src).toBe(true);
-    // Seule la photo du hero est chargée en priorité ; les autres attendent le défilement.
+    // Seuls la photo du hero et son logo-titre sont chargés en priorité ; les autres attendent le défilement.
     const priority = (a: string) => /fetchpriority="high"/i.test(a);
-    expect(imgs.filter(priority)).toHaveLength(1);
+    expect(imgs.filter(priority)).toHaveLength(2);
     // (le logo, minuscule et visible dans l'en-tête, n'est pas concerné)
     // (logo-titre du hero : visible dès l'ouverture, chargé normalement)
     const heroTitle = (a: string) => a.includes(heroTitleAlt);

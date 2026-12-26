@@ -13,12 +13,12 @@ const banner = (file: string) => {
 };
 
 describe("bannière de /menu", () => {
-  it("une photo fixe, le titre « Menu » en H2 (H1 = marque) et un bouton vers /formules ; plus de carrousel ni de lien séparé", () => {
+  it("une photo fixe, le titre « Menu » en H1 et un bouton vers /formules ; plus de carrousel ni de lien séparé", () => {
     const { html, section } = banner("menu/index.html");
     expect(section.match(/<img /g)).toHaveLength(1);
     expect(section).toContain('src="/banner/menu-sushis.jpg"');
-    expect(section).toMatch(/<h2 id="menu-titre"[^>]*>Menu<\/h2>/);
-    expect(html.match(/<h1[^>]*>.*?<\/h1>/g)?.map((h) => h.replace(/<[^>]*>/g, ""))).toEqual(["Kaytôri Sushi"]);
+    expect(section).toMatch(/<h1 id="menu-titre"[^>]*>Menu<\/h1>/);
+    expect(html.match(/<h1[^>]*>.*?<\/h1>/g)?.map((h) => h.replace(/<[^>]*>/g, ""))).toEqual(["Menu"]);
     expect(html.match(/<a href="\/formules"/g)).toHaveLength(1);
     expect(section).toContain('<a href="/formules"');
     expect(html).not.toMatch(/Photos de couverture|\/media\/cover\/|\/banner\/kaytori/);
@@ -27,7 +27,15 @@ describe("bannière de /menu", () => {
   it("photo du client inchangée, préchargée une seule fois", () => {
     expect(createHash("md5").update(read("public/banner/menu-sushis.jpg")).digest("hex")).toBe("9e8bc26cf13c663197af5710901bca16");
     const head = read("menu/index.html").toString() + pages.find((p) => p.file === "menu/index.html")!.head;
-    expect(head.match(/rel="preload"[^>]*>/g)).toEqual(['rel="preload" as="image" href="/banner/menu-sushis.jpg" fetchpriority="high" />']);
+    const preloads = head.match(/rel="preload"\s+as="image"[^>]*>/g)!;
+    expect(preloads).toHaveLength(1);
+    // Mêmes srcset et sizes que l'image : le navigateur ne télécharge qu'un fichier.
+    const { section } = banner("menu/index.html");
+    const srcSet = section.match(/srcSet="([^"]*)"/)![1];
+    expect(preloads[0]).toContain(`imagesrcset="${srcSet}"`);
+    expect(preloads[0]).toContain(`imagesizes="${section.match(/sizes="([^"]*)"/)![1]}"`);
+    expect(preloads[0]).toContain('fetchpriority="high"');
+    for (const candidate of srcSet.split(", ")) expect(read(`public${candidate.split(" ")[0]}`).length).toBeGreaterThan(0);
   });
 
   it("mêmes styles que /formules : seuls la photo, son cadrage, le titre et le lien changent", () => {

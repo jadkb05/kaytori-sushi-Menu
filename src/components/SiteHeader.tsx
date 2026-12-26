@@ -6,12 +6,9 @@ import { WhatsAppIcon } from "./Icons";
 
 /** Barre d'en-tête commune à l'accueil, /menu et /formules ; `children` : contrôles propres à la page, avant WhatsApp. */
 export function SiteHeaderBar({
-  Brand,
   children,
   end,
 }: {
-  /** « h1 » seulement là où la marque est le titre de la page (/menu). */
-  Brand: "h1" | "p";
   children?: ReactNode;
   /** Après le bouton WhatsApp (menu ☰ de l'accueil). */
   end?: ReactNode;
@@ -30,9 +27,9 @@ export function SiteHeaderBar({
           <BrandLogo size={36} className="ring-1 ring-kaytori-gold/30" />
         </a>
         <div className="min-w-0 flex-1 leading-none">
-          <Brand className="truncate font-display text-[1.1rem] font-semibold tracking-tight text-kaytori-cream">
+          <p className="truncate font-display text-[1.1rem] font-semibold tracking-tight text-kaytori-cream">
             {SITE.nameAccent} Sushi
-          </Brand>
+          </p>
           <p className="mt-1.5 whitespace-nowrap font-sans text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-kaytori-gold/85">
             Sushi · Wok · Thaï
           </p>

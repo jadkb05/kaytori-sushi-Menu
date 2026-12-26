@@ -2,9 +2,11 @@
  * SEO-03 (robots.txt, sitemap.xml, en-têtes Vercel) et SEO-04 (H1, intro, infos locales visibles).
  * Les informations visibles du footer doivent correspondre exactement au JSON-LD d'index.html.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+// @ts-expect-error script Node sans types
+import { SITEMAP_PAGES, buildSitemap } from "../scripts/sitemap.mjs";
 import { CartProvider } from "../src/cart/CartContext";
 import { SITE, whatsappHref } from "../src/config/site";
 import { MenuProvider } from "../src/menu/MenuProvider";
@@ -39,11 +41,11 @@ const jsonLd = JSON.parse(read("index.html").match(/<script type="application\/l
 const restaurant = jsonLd["@graph"].find((n) => n["@type"] === "Restaurant")!;
 
 describe("SEO-04 : H1 et introduction", () => {
-  it("exactement un H1 public : « Kaytôri Sushi », avec les classes du titre d'origine", () => {
+  it("exactement un H1 public : le titre visible « Menu » ; la marque de l'en-tête garde ses classes d'origine", () => {
     const h1 = [...page.matchAll(/<h1([^>]*)>([^<]*)<\/h1>/g)];
     expect(h1).toHaveLength(1);
-    expect(h1[0][2]).toBe("Kaytôri Sushi");
-    expect(h1[0][1]).toContain("font-display text-[1.1rem] font-semibold tracking-tight text-kaytori-cream");
+    expect(h1[0][2]).toBe("Menu");
+    expect(page).toMatch(/<p class="truncate font-display text-\[1\.1rem\] font-semibold tracking-tight text-kaytori-cream">Kaytôri Sushi<\/p>/);
   });
 });
 
@@ -153,7 +155,9 @@ describe("SEO-03 : robots.txt et sitemap.xml", () => {
   });
 
   it("sitemap.xml : XML bien formé, trois URL = canonicals de l'accueil, du menu et des formules, ni /admin ni ancre", () => {
-    const xml = read("public/sitemap.xml");
+    // Écrit au build (scripts/sitemap.mjs) ; dates : tests/sitemap.test.ts.
+    const { xml } = buildSitemap(Object.fromEntries(Object.keys(SITEMAP_PAGES).map((p) => [p, "<body>"])), {});
+    expect(existsSync(new URL("../public/sitemap.xml", import.meta.url))).toBe(false);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n')).toBe(true);
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
     expect(xml.trimEnd().endsWith("</urlset>")).toBe(true);

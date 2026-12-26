@@ -78,8 +78,8 @@ Sans vignette, la carte affiche automatiquement la photo d'origine.
 ## Modifier le menu (sans administration)
 
 L'administration `/admin` et Supabase ne sont plus utilisés. Pour changer un prix, un nom, l'ordre
-ou masquer un plat : modifier `src/data/menu.json` (`is_active: false` masque), mettre à jour `lastmod` de `/menu` ou `/formules` dans
-`public/sitemap.xml`, puis `npm test` et redéployer.
+ou masquer un plat : modifier `src/data/menu.json` (`is_active: false` masque), puis `npm run build`,
+`npm run seo:lastmod -- /menu AAAA-MM-JJ` (ou `/formules` ; date de mise en ligne, cf. `scripts/sitemap.mjs`), `npm test` et redéployer.
 Pour une nouvelle photo : la placer dans `public/media/…` sous le nom `<32 premiers hex du SHA-256>.<ext>`,
 générer ses versions allégées (mêmes règles que `scripts/build-static-menu.py`) et référencer
 `/media/…` dans `image_url`.

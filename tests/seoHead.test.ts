@@ -144,7 +144,7 @@ describe("<head> de l'accueil (/) : title, description, canonical", () => {
   });
 
   it("photos du hero préchargées en priorité, une seule par type d'écran (fichiers présents dans public/)", () => {
-    const preloads = tags("link").filter((l) => l.rel === "preload" && l.as === "image");
+    const preloads = tags("link").filter((l) => l.rel === "preload" && l.as === "image" && l.media);
     // Photo verticale sur téléphone en portrait, horizontale ailleurs : media exactement complémentaires.
     expect(preloads.map((l) => l.media)).toEqual([
       "not all and (max-width: 1023px) and (orientation: portrait)",

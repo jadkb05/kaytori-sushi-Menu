@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:browser": "node scripts/test-browser.mjs",
+    "seo:lastmod": "node scripts/sitemap.mjs",
     "menu:reference": "vite-node scripts/export-menu-reference.ts",
     "menu:build-static": "python3 scripts/build-static-menu.py",
     "menu:parity": "vite-node scripts/production-parity.ts"

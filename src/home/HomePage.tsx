@@ -72,6 +72,7 @@ function Hero() {
               width={HERO_TITLE_IMAGE.width}
               height={HERO_TITLE_IMAGE.height}
               alt={HERO_TITLE_IMAGE.alt}
+              fetchPriority="high"
               decoding="async"
               className="block h-auto w-full drop-shadow-[0_2px_18px_rgba(0,0,0,0.55)]"
             />
@@ -129,6 +130,8 @@ function Story() {
             <div className="photo-frame absolute bottom-0 right-0 w-[42%] overflow-hidden shadow-[0_24px_48px_-18px_rgba(11,34,25,0.6)] ring-[6px] ring-home-washi lg:w-[44%]">
               <img
                 src={detail.src}
+                srcSet={detail.srcSet}
+                sizes="(min-width: 1024px) 22vw, (min-width: 640px) 15.2rem, 42vw"
                 width={detail.width}
                 height={detail.height}
                 alt={detail.alt}
@@ -189,7 +192,7 @@ function DishFigure({ dish, large = false }: { dish: FeaturedDish; large?: boole
           <img
             src={dish.image.src}
             srcSet={dish.image.srcSet}
-            sizes={large ? "(min-width: 1024px) 45vw, 100vw" : "(min-width: 1024px) 22vw, 50vw"}
+            sizes={large ? "(min-width: 1024px) 45vw, calc(100vw - 2.5rem)" : "(min-width: 1024px) 22vw, 50vw"}
             width={dish.image.width}
             height={dish.image.height}
             alt={dish.name}

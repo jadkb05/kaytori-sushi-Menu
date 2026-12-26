@@ -16,6 +16,15 @@ export function mediaImageUrl(url: string | undefined, width: number): string | 
   return `${match[1]}-${width}.webp`;
 }
 
+/**
+ * srcSet d'une affiche de /formules : photo de /media/, ou box de /formules/ (versions générées par
+ * scripts/generate-page-images.py). null pour toute autre image : on garde alors l'original.
+ */
+export function posterImageSrcSet(url: string | undefined, widths: readonly number[]): string | null {
+  const box = url?.match(/^(\/formules\/[a-z]+-box)\.jpeg$/)?.[1];
+  return box ? widths.map((w) => `${box}-${w}.webp ${w}w`).join(", ") : mediaImageSrcSet(url, widths);
+}
+
 /** srcSet « url 640w, … » pour les largeurs données, ou null hors /media/. */
 export function mediaImageSrcSet(url: string | undefined, widths: readonly number[]): string | null {
   const parts: string[] = [];

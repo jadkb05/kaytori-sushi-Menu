@@ -45,21 +45,24 @@ function withGroups(menu: MenuSnapshot, sections: ReturnType<typeof toSections>)
 
 /**
  * Bannière de chaque page : photo (préchargée dans menu/index.html et formules/index.html), titre, lien vers
- * l'autre page. Sur /menu, le titre est un H2 : le H1 reste la marque.
+ * l'autre page. Le titre visible est le H1 des deux pages ; la marque de l'en-tête n'en est pas un.
  */
 const BANNERS = {
   menu: {
     title: "Menu",
-    Title: "h2",
-    // Photo fournie par le client, servie telle quelle.
-    photo: { src: "/banner/menu-sushis.jpg", srcSet: undefined, width: 1280, height: 645 },
+    // Photo fournie par le client : fichier intact en grand, versions WebP pour les téléphones (scripts/generate-page-images.py).
+    photo: {
+      src: "/banner/menu-sushis.jpg",
+      srcSet: "/banner/menu-sushis-640.webp 640w, /banner/menu-sushis-828.webp 828w, /banner/menu-sushis.jpg 1280w",
+      width: 1280,
+      height: 645,
+    },
     position: "object-[50%_40%]",
     href: MENU_PAGE_PATHS.formules,
     link: "Formules & Promotions",
   },
   formules: {
     title: "Formules & Promotions",
-    Title: "h1",
     photo: HERO_PHOTO,
     // Photo sombre d'origine : éclaircie à l'affichage, le fichier (partagé avec l'accueil) ne change pas.
     position: "object-[50%_60%] brightness-[1.3] sm:object-[50%_52%] sm:brightness-[1.45]",
@@ -69,7 +72,7 @@ const BANNERS = {
 } as const;
 
 function PageBanner({ page }: { page: MenuPageId }) {
-  const { title, Title, photo, position, href, link } = BANNERS[page];
+  const { title, photo, position, href, link } = BANNERS[page];
   return (
     <section aria-labelledby={`${page}-titre`} className="relative isolate overflow-hidden bg-home-night">
       <img
@@ -86,12 +89,12 @@ function PageBanner({ page }: { page: MenuPageId }) {
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_48%_75%_at_50%_45%,rgba(4,15,10,0.6),rgba(4,15,10,0.1))]" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-home-night/30 via-transparent to-home-night/40" />
       <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 px-4 py-8 text-center sm:min-h-[260px] sm:gap-5 lg:min-h-[300px]">
-        <Title
+        <h1
           id={`${page}-titre`}
           className="font-display text-[clamp(1.65rem,7.6vw,2.1rem)] font-bold leading-tight tracking-tight text-kaytori-cream [text-shadow:0_2px_16px_rgba(0,0,0,0.75)] sm:text-[2.7rem] lg:text-[3.1rem]"
         >
           {title}
-        </Title>
+        </h1>
         <span aria-hidden className="h-px w-20 bg-gradient-to-r from-transparent via-kaytori-gold to-transparent sm:w-28" />
         <a
           href={href}
@@ -429,13 +432,10 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
 
   const sections = useMemo(() => withGroups(menu, SECTIONS), [SECTIONS, menu]);
 
-  /** Seul H1 de la page : la marque sur /menu, le titre visible sur /formules. */
-  const Brand = page === "menu" ? "h1" : "p";
-
   return (
     <div className="min-h-dvh bg-kaytori-page">
       <header ref={headerRef} className="sticky top-0 z-30 isolate bg-home-night">
-        <SiteHeaderBar Brand={Brand}>
+        <SiteHeaderBar>
           <MenuSearch menu={fullMenu} headerHeight={headerHeight} onSelect={onSearchSelect} />
         </SiteHeaderBar>
       </header>

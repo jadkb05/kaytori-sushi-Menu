@@ -9,14 +9,14 @@ import { FORMULE_POSTER_COMPOSITION, describedContent } from "../data/formulesCo
 import { FORMULE_IMAGE_SIZE, FORMULE_IMAGE_SIZE_BY_ID, FORMULES_PROMOS_OLD_PRICE_MAD } from "../data/formulesPromos";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { useFormuleMidiState, type FormuleMidiState } from "../hooks/useFormuleMidiAvailable";
-import { mediaImageSrcSet } from "../lib/media";
+import { posterImageSrcSet } from "../lib/media";
 import { CARD_LIST, CARD_SIDE, CARD_TITLE, DishDescription, InCartBadge, PriceBlock, QuantityControls, cardShell } from "./cardParts";
 import { dishImage, formatPriceDH } from "./menuDisplay";
 import { dishAnchorId } from "./menuSearch";
 import { useDishAdd } from "./useDishAdd";
 
-/** Largeurs servies pour les affiches de /media/ (vignette à affiche agrandie, écrans 1x à 3x). */
-const FORMULE_IMAGE_WIDTHS = [360, 540, 750, 960] as const;
+/** Largeurs servies pour les affiches (vignette à affiche agrandie, écrans 1x à 3x). */
+export const FORMULE_IMAGE_WIDTHS = [224, 288, 360, 540, 750, 960] as const;
 
 const posterAlt = (item: YumloMenuItem) =>
   `Affiche ${[item.name, describedContent(item)].filter(Boolean).join(" : ")}, ${formatPriceDH(item.priceMAD)} DH`;
@@ -25,7 +25,7 @@ const posterAlt = (item: YumloMenuItem) =>
 function Poster({ item, sizes, eager = false, className }: { item: YumloMenuItem; sizes: string; eager?: boolean; className: string }) {
   const [resizedFailed, setResizedFailed] = useState(false);
   const original = dishImage(item);
-  const srcSet = resizedFailed ? null : mediaImageSrcSet(original, FORMULE_IMAGE_WIDTHS);
+  const srcSet = resizedFailed ? null : posterImageSrcSet(original, FORMULE_IMAGE_WIDTHS);
   const { width, height } = FORMULE_IMAGE_SIZE_BY_ID[item.id] ?? FORMULE_IMAGE_SIZE;
   return (
     <img

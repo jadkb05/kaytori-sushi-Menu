@@ -92,14 +92,18 @@
     />
     <meta name="twitter:image" content="https://www.kaytori.com/og/kaytori-sushi-casablanca-1200x630.jpg" />
     <meta name="twitter:image:alt" content="Makis saumon et crevette tempura de Kaytôri Sushi" />
-    <!-- Bannière (PageBanner, MenuPage.tsx). -->
-    <link rel="preload" as="image" href="/banner/menu-sushis.jpg" fetchpriority="high" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Bannière (PageBanner, MenuPage.tsx) : mêmes srcset et sizes. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&subset=latin,latin-ext&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="image"
+      href="/banner/menu-sushis.jpg"
+      imagesrcset="/banner/menu-sushis-640.webp 640w, /banner/menu-sushis-828.webp 828w, /banner/menu-sushis.jpg 1280w"
+      imagesizes="(min-width: 400px) 100vw, 400px"
+      fetchpriority="high"
     />
+    <!-- Polices du premier écran (src/fonts/fonts.css), servies par le site : aucun appel à Google Fonts. -->
+    <link rel="preload" as="font" type="font/woff2" href="/src/fonts/outfit-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/fonts/playfair-display-latin.woff2" crossorigin />
   </head>
   <body class="antialiased text-kaytori-green bg-kaytori-cream">
     <!-- Rempli au build par scripts/prerender.mjs (vrai menu, puis hydraté par React). -->

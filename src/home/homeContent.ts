@@ -39,7 +39,7 @@ export const HERO_PHOTO: ResponsiveImage = {
  * boutons se placent de part et d'autre de la tête de la serveuse, sur un léger voile sombre.
  */
 export const HERO_MOBILE_PHOTO = {
-  srcSet: "/accueil/hero-mobile-salle-640.webp 640w, /accueil/hero-mobile-salle-853.webp 853w",
+  srcSet: "/accueil/hero-mobile-salle-640.webp 640w, /accueil/hero-mobile-salle-750.webp 750w, /accueil/hero-mobile-salle-853.webp 853w",
   width: 853,
   height: 1280,
   /** Même règle que le <link rel="preload"> d'index.html. */
@@ -60,6 +60,7 @@ export const STORY_PHOTOS = {
   },
   detail: {
     src: "/accueil/salle-fresque.webp",
+    srcSet: "/accueil/salle-fresque-320.webp 320w, /accueil/salle-fresque.webp 474w",
     width: 474,
     height: 636,
     alt: "La salle de Kaytôri : fresque colorée, lanternes tressées, plantes suspendues et fauteuils de velours vert.",
@@ -89,7 +90,10 @@ export type FeaturedDish = {
 
 const dishImage = (slug: string, width: number, height: number) => ({
   src: `/accueil/plats/${slug}-880.webp`,
-  srcSet: `/accueil/plats/${slug}-480.webp 480w, /accueil/plats/${slug}-880.webp 880w, /accueil/plats/${slug}.jpg ${width}w`,
+  srcSet: [
+    ...[360, 480, 660, 880, 1080].filter((w) => w < width).map((w) => `/accueil/plats/${slug}-${w}.webp ${w}w`),
+    `/accueil/plats/${slug}.jpg ${width}w`,
+  ].join(", "),
   width,
   height,
 });

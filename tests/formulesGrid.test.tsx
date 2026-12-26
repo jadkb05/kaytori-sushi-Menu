@@ -137,7 +137,7 @@ describe("FormulesGrid : fiches de /menu", () => {
     for (const img of imgs) {
       expect(img).toContain(`src="${poster}"`);
       expect(img).toContain(
-        "/media/products/p1/affiche-360.webp 360w, /media/products/p1/affiche-540.webp 540w, /media/products/p1/affiche-750.webp 750w, /media/products/p1/affiche-960.webp 960w",
+        "/media/products/p1/affiche-224.webp 224w, /media/products/p1/affiche-288.webp 288w, /media/products/p1/affiche-360.webp 360w, /media/products/p1/affiche-540.webp 540w, /media/products/p1/affiche-750.webp 750w, /media/products/p1/affiche-960.webp 960w",
       );
       expect(img).toContain('alt="Affiche Formule Duo');
     }

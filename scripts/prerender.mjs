@@ -5,6 +5,7 @@
  * et de src/data/menu.json. Échoue si un plat manque, pour ne jamais publier une page incomplète.
  */
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { writeSitemap } from "./sitemap.mjs";
 
 // Version de production de React, comme dans le navigateur.
 process.env.NODE_ENV = "production";
@@ -31,5 +32,7 @@ for (const { file, html, head, dishIds } of renderPages()) {
   if (shown !== dishIds.length) throw new Error(`Prérendu : ${shown} plats dans ${file}, ${dishIds.length} attendus.`);
   console.log(`Prérendu : dist/${file}, ${Math.round(html.length / 1024)} Ko de contenu.`);
 }
+
+writeSitemap();
 
 rmSync(new URL("dist-ssr/", root), { recursive: true, force: true });

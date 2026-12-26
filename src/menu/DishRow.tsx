@@ -3,7 +3,7 @@ import { useCart } from "../cart/CartContext";
 import { useHydrated } from "../lib/hydration";
 import type { YumloMenuItem } from "../data/yumloMenu";
 import { CARD_SIDE, CARD_TITLE, DishDescription, InCartBadge, PriceBlock, QuantityControls, TAG, cardShell } from "./cardParts";
-import { dishImage, dishThumbs, formatPriceDH, getDisplayProductName, lowestPriceMAD } from "./menuDisplay";
+import { dishImage, dishThumbs, formatPriceDH, dishPhotoAlt, getDisplayProductName, lowestPriceMAD } from "./menuDisplay";
 import { dishAnchorId } from "./menuSearch";
 import { useDishAdd } from "./useDishAdd";
 
@@ -64,7 +64,7 @@ export function DishRow({
         srcSet={useThumb ? thumbs.srcSet : undefined}
         sizes={useThumb ? "(min-width: 768px) 112px, (min-width: 375px) 96px, 84px" : undefined}
         onError={useThumb ? () => setThumbFailed(true) : undefined}
-        alt={item.name}
+        alt={dishPhotoAlt(item)}
         width={104}
         height={104}
         loading="lazy"

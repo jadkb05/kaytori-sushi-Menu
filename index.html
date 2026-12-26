@@ -95,6 +95,15 @@
         ]
       }
     </script>
+    <!-- Logo-titre du hero (HERO_TITLE_IMAGE) : plus grand élément du premier écran ; mêmes srcset et sizes que dans la page. -->
+    <link
+      rel="preload"
+      as="image"
+      href="/accueil/kaytori-logo-titre-1100.webp"
+      imagesrcset="/accueil/kaytori-logo-titre-640.webp 640w, /accueil/kaytori-logo-titre-1100.webp 1100w"
+      imagesizes="(min-width: 1024px) 36rem, (orientation: portrait) 82vw, 92vw"
+      fetchpriority="high"
+    />
     <!-- Photo du hero : téléchargée dès le HTML (verticale sur téléphone en portrait, horizontale sinon). -->
     <link
       rel="preload"
@@ -109,17 +118,14 @@
       rel="preload"
       as="image"
       href="/accueil/hero-mobile-salle-853.webp"
-      imagesrcset="/accueil/hero-mobile-salle-640.webp 640w, /accueil/hero-mobile-salle-853.webp 853w"
+      imagesrcset="/accueil/hero-mobile-salle-640.webp 640w, /accueil/hero-mobile-salle-750.webp 750w, /accueil/hero-mobile-salle-853.webp 853w"
       imagesizes="100vw"
       media="(max-width: 1023px) and (orientation: portrait)"
       fetchpriority="high"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Playfair+Display:wght@500;600;700&family=Shippori+Mincho:wght@500&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Polices du premier écran (src/fonts/fonts.css), servies par le site : aucun appel à Google Fonts. -->
+    <link rel="preload" as="font" type="font/woff2" href="/src/fonts/outfit-latin.woff2" crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href="/src/fonts/playfair-display-latin.woff2" crossorigin />
   </head>
   <body class="antialiased bg-home-washi text-home-ink">
     <!-- Rempli au build par scripts/prerender.mjs (vraie page, puis hydratée par React). -->

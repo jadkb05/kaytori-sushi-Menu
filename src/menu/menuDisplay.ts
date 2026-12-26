@@ -118,6 +118,29 @@ export function getDisplayProductName(product: { name: string }, category: strin
   return /\p{L}{2}/u.test(withoutQuantity) ? shortName : name;
 }
 
+/** Catégories dont les plats portent souvent le seul nom de la garniture (« Saumon ») → type de plat. */
+const DISH_TYPE_BY_CATEGORY: ReadonlyMap<string, string> = new Map([
+  ["Yakitori", "Yakitori"],
+  ["Salades", "Salade"],
+  ["Chirashi", "Chirashi"],
+  ["Tataki", "Tataki"],
+  ["Tacos", "Tacos"],
+  ["Crispy Rice", "Crispy Rice"],
+  ["Gunkan", "Gunkan"],
+  ["Nigiri", "Nigiri"],
+  ["Temakis", "Temaki"],
+]);
+
+/**
+ * Texte alternatif de la photo d'un plat : son nom, précédé du type de plat quand le nom seul est ambigu
+ * (« Saumon » dans Nigiri → « Nigiri Saumon »). Seulement des mots du menu. Le nom affiché, le panier et
+ * WhatsApp ne changent pas.
+ */
+export function dishPhotoAlt(item: { name: string; category: string }): string {
+  const type = DISH_TYPE_BY_CATEGORY.get(item.category);
+  return type && !norm(item.name).includes(norm(type)) ? `${type} ${item.name}` : item.name;
+}
+
 /**
  * Image affichée d'un plat. `item.image` est prioritaire : c'est la photo de production
  * (products.image_url, src/data/menu.json). Dans le menu de référence, `image` est identique à
