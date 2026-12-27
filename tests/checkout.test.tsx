@@ -208,14 +208,14 @@ describe("mode de paiement", () => {
   });
 
   it.each([
-    ["cash", "💵 MODE DE PAIEMENT\nPaiement : Espèces\n"],
-    ["card", "💳 MODE DE PAIEMENT\nPaiement : Carte bancaire\n"],
-  ] as const)("%s : accepté pour les deux modes, dans le message avant la commande", (payment, block) => {
+    ["cash", "Espèces"],
+    ["card", "Carte bancaire"],
+  ] as const)("%s : accepté pour les deux modes, à côté du mode dans le message", (payment, label) => {
     for (const mode of ["delivery", "pickup"] as const) {
       const info = { ...delivery, mode, payment };
       expect(validateCheckout(info)).toEqual({});
       const msg = buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(info));
-      expect(msg).toContain(`\n\n${block}\n🛍️ COMMANDE\n`);
+      expect(msg).toContain(`👉Client :\n•${mode === "delivery" ? "Livraison" : "À emporter"} - ${label}\n`);
       expect(msg).toContain(totalLine);
       expect(msg).not.toMatch(/payé|réglé/i);
     }
@@ -263,48 +263,35 @@ describe("message WhatsApp", () => {
     expect(buildWhatsappOrderMessage(lines, total, undefined, undefined)).toBe(reference);
   });
 
-  it("livraison : client, adresse, quartier, localisation, paiement", () => {
-    const msg = buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(delivery));
-    const refLines = reference.split("\n");
-    const detailStart = refLines.findIndex((l) => l.startsWith("• "));
-    expect(msg).toBe(
+  const order = reference.slice(reference.indexOf("👉Commande :"));
+
+  it("livraison : format exact demandé par le restaurant", () => {
+    expect(buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(delivery))).toBe(
       [
-        ...refLines.slice(0, detailStart),
-        "👤 CLIENT",
-        "Nom et prénom : Yasmine El Amrani",
-        "Téléphone : 0612345678",
+        "Bonjour Kaytôri,",
         "",
-        "📍 LIVRAISON",
-        "Mode : Livraison",
-        "Adresse : 12 rue des Lilas, imm. 4, 2e étage",
-        "Quartier : Oasis / Bachkou / Polo",
-        "Localisation : https://maps.app.goo.gl/abc123",
+        "👉Client :",
+        "•Livraison - Carte bancaire",
+        "•Yasmine El Amrani : 0612345678",
+        "•12 rue des Lilas, imm. 4, 2e étage -",
+        " Oasis - Bachkou - Polo",
+        "•Localisation : https://maps.app.goo.gl/abc123",
         "",
-        "💳 MODE DE PAIEMENT",
-        "Paiement : Carte bancaire",
-        "",
-        "🛍️ COMMANDE",
-        "",
-        ...refLines.slice(detailStart, refLines.indexOf(totalLine)),
-        "Livraison : offerte",
-        ...refLines.slice(refLines.indexOf(totalLine)),
+        order,
       ].join("\n"),
     );
   });
 
-  it("localisation vide omise", () => {
+  it("localisation vide omise, adresse et quartier conservés", () => {
     const msg = buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails({ ...delivery, locationUrl: "" }));
     expect(msg).not.toMatch(/Localisation/);
-    expect(msg).toContain("Quartier : Oasis / Bachkou / Polo");
+    expect(msg).toContain("2e étage -\n Oasis - Bachkou - Polo\n\n👉Commande :");
   });
 
-  it("à emporter : mode retrait, ni adresse ni ligne livraison ; total inchangé", () => {
-    const msg = buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(pickup));
-    expect(msg).toContain("🏪 RETRAIT\nMode : À emporter (retrait au restaurant)");
-    expect(msg).toContain("Nom et prénom : Yasmine El Amrani");
-    expect(msg).not.toMatch(/Adresse|Quartier|Livraison/);
-    expect(msg).toContain(totalLine);
-    for (const l of reference.split("\n").filter((x) => x.startsWith("• "))) expect(msg).toContain(l);
+  it("à emporter : ni adresse, ni quartier, ni localisation ; commande inchangée", () => {
+    expect(buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(pickup))).toBe(
+      `Bonjour Kaytôri,\n\n👉Client :\n•À emporter - Carte bancaire\n•Yasmine El Amrani : 0612345678\n\n${order}`,
+    );
   });
 
   it("lien WhatsApp : même numéro, emojis encodés sans perte", () => {

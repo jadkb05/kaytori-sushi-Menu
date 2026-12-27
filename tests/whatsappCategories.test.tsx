@@ -41,37 +41,37 @@ describe("catégories du menu de production", () => {
   it("plat présent seulement en production (absent du menu de référence) : catégorie connue", () => {
     expect(newOnly).toBeDefined();
     const msg = messageFor(menu, [line(newOnly.id, newOnly.name, Number(newOnly.priceMAD))]);
-    expect(msg).toContain(`• 1× [${newOnly.category}] ${newOnly.name} — `);
+    expect(msg).toContain(`•1× [${newOnly.category}] ${newOnly.name} : `);
   });
 
   it("formule : catégorie = nom de sa section (ex. Formules Midi)", () => {
     expect(midi.category).toBe(PRODUCTION_MENU.formuleSectionNames![1]);
     const msg = messageFor(menu, [line(midi.id, midi.name, Number(midi.priceMAD))]);
-    expect(msg).toContain(`• 1× [${midi.category}] ${midi.name} — `);
+    expect(msg).toContain(`•1× [${midi.category}] ${midi.name} : `);
   });
 
   it("plat à variante : catégorie retrouvée via l'id de base (`platId:variantId`)", () => {
     const v = variantItem.variants![0];
     const msg = messageFor(menu, [line(`${variantItem.id}:${v.id}`, `${variantItem.name} — ${v.label}`, Number(v.priceMAD), 2)]);
-    expect(msg).toContain(`• 2× [${variantItem.category}] ${variantItem.name} — ${v.label} — `);
+    expect(msg).toContain(`•2× [${variantItem.category}] ${variantItem.name} — ${v.label} : `);
   });
 
-  it("gabarit complet inchangé : en-tête, lignes, total, signature", () => {
+  it("gabarit complet inchangé : en-tête, lignes, total", () => {
     const lines = sampleCartLines(menu);
     const msg = messageFor(menu, lines);
     const body = reference.split("\n");
     const out = msg.split("\n");
     // Mêmes lignes fixes que la référence (seules les lignes de plats et le total dépendent du panier).
-    expect(out.slice(0, 4)).toEqual(body.slice(0, 4));
-    expect(out.slice(-6, -4)).toEqual(body.slice(-6, -4));
-    expect(out.slice(-3)).toEqual(body.slice(-3));
-    expect(msg).toContain(`Total : `);
+    expect(out.slice(0, 3)).toEqual(body.slice(0, 3));
+    expect(out).toHaveLength(3 + lines.length + 2);
+    expect(out.at(-2)).toBe(body.at(-2));
+    expect(out.at(-1)).toMatch(/^Total : \d+,\d{2} DH$/);
   });
 
   it("repli : produit inconnu du menu chargé → catégorie de référence ; inconnu partout → sans étiquette", () => {
     const partial: MenuSnapshot = { categories: [], items: [] };
-    expect(messageFor(partial, [line(SALADE.id, SALADE.name, 59)])).toContain(`• 1× [Salades] ${SALADE.name}`);
-    expect(messageFor(partial, [line("zzz", "Mystère", 10)])).toContain("• 1× Mystère — 10,00 DH");
+    expect(messageFor(partial, [line(SALADE.id, SALADE.name, 59)])).toContain(`•1× [Salades] ${SALADE.name}`);
+    expect(messageFor(partial, [line("zzz", "Mystère", 10)])).toContain("•1× Mystère : 10,00 DH");
   });
 });
 

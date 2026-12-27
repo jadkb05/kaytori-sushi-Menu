@@ -1,6 +1,6 @@
 import { SITE } from "../config/site";
 import { YUMLO_MENU } from "../data/yumloMenu";
-import { DELIVERY_FEE_LABEL, paymentMethod, type CheckoutDetails } from "./checkout";
+import { paymentMethod, type CheckoutDetails } from "./checkout";
 import { formatDhAmount } from "./formatDh";
 
 /** Catégorie de chaque plat, par id de plat. */
@@ -39,37 +39,23 @@ export function lineSubtotalDh(line: CartLine): number {
   return line.unitPriceDh * line.quantity;
 }
 
-/** Bloc client + livraison/retrait + paiement (lignes vides omises), inséré avant le détail. */
-function checkoutBlock(c: CheckoutDetails): string[] {
-  const field = (label: string, value?: string) => (value ? [`${label} : ${value}`] : []);
-  const fulfillment =
-    c.mode === "pickup"
-      ? ["🏪 RETRAIT", "Mode : À emporter (retrait au restaurant)"]
-      : [
-          "📍 LIVRAISON",
-          "Mode : Livraison",
-          ...field("Adresse", c.address),
-          ...field("Quartier", c.neighborhood),
-          ...field("Localisation", c.locationUrl),
-        ];
-  const payment = c.payment ? paymentMethod(c.payment) : null;
+/** Bloc client : mode et paiement, nom et téléphone, adresse et quartier (livraison), position GPS si donnée. */
+function clientBlock(c: CheckoutDetails): string[] {
+  const join = (parts: (string | undefined)[], separator: string) => parts.filter(Boolean).join(separator);
+  const place = join([c.address, c.neighborhood?.replace(/\s*\/\s*/g, " - ")], " -\n ");
   return [
-    "👤 CLIENT",
-    ...field("Nom et prénom", c.fullName),
-    ...field("Téléphone", c.phone),
-    "",
-    ...fulfillment,
-    "",
-    ...(payment ? [`${payment.emoji} MODE DE PAIEMENT`, `Paiement : ${payment.label}`, ""] : []),
-    "🛍️ COMMANDE",
+    "👉Client :",
+    `•${join([c.mode === "pickup" ? "À emporter" : "Livraison", c.payment && paymentMethod(c.payment).label], " - ")}`,
+    `•${join([c.fullName, c.phone], " : ")}`,
+    ...(c.mode === "delivery" && place ? [`•${place}`] : []),
+    ...(c.mode === "delivery" && c.locationUrl ? [`•Localisation : ${c.locationUrl}`] : []),
     "",
   ];
 }
 
 /**
- * Message WhatsApp de la commande. Seule la SOURCE de la catégorie est paramétrable
- * (`categories` : menu chargé). Sans `checkout`, le message est strictement celui de référence ;
- * avec, les blocs livraison/retrait et paiement s'ajoutent sans toucher aux lignes ni au total.
+ * Message WhatsApp de la commande, au format demandé par le restaurant. Seule la SOURCE de la catégorie est
+ * paramétrable (`categories` : menu chargé). Sans `checkout`, le bloc client est absent.
  */
 export function buildWhatsappOrderMessage(
   lines: CartLine[],
@@ -77,30 +63,18 @@ export function buildWhatsappOrderMessage(
   categories?: CategoryLookup,
   checkout?: CheckoutDetails,
 ): string {
-  const detail = lines
-    .map((l) => {
-      const sub = lineSubtotalDh(l);
-      const cat = categoryForCartLineId(l.id, categories);
-      const catTag = cat ? `[${cat}] ` : "";
-      return `• ${l.quantity}× ${catTag}${l.name} — ${formatDhAmount(sub)} DH`;
-    })
-    .join("\n\n");
-
-  const separator = "━".repeat(16);
+  const detail = lines.map((l) => {
+    const cat = categoryForCartLineId(l.id, categories);
+    return `•${l.quantity}× ${cat ? `[${cat}] ` : ""}${l.name} : ${formatDhAmount(lineSubtotalDh(l))} DH`;
+  });
 
   return [
     `Bonjour ${SITE.nameAccent},`,
     "",
-    "Nouvelle commande depuis le site :",
-    "",
-    ...(checkout ? checkoutBlock(checkout) : []),
-    detail,
-    "",
-    separator,
-    ...(checkout?.mode === "delivery" ? [`Livraison : ${DELIVERY_FEE_LABEL}`] : []),
+    ...(checkout ? clientBlock(checkout) : []),
+    "👉Commande :",
+    ...detail,
+    "━".repeat(8),
     `Total : ${formatDhAmount(totalDh)} DH`,
-    separator,
-    "",
-    "Merci pour votre commande et à très bientôt 🙂",
   ].join("\n");
 }

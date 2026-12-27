@@ -74,8 +74,8 @@ describe("message WhatsApp", () => {
       { id: "f9047d3930", name: "Bento A", unitPriceDh: 105, quantity: 1 },
     ];
     const message = buildWhatsappOrderMessage(lines, 233);
-    expect(message).toContain("• 2× [Wok & Thaï] Wok — Crevettes — Sauce : Sweet Chili — 128,00 DH");
-    expect(message).toContain("• 1× [Bentos] Bento A — 105,00 DH");
+    expect(message).toContain("•2× [Wok & Thaï] Wok — Crevettes — Sauce : Sweet Chili : 128,00 DH");
+    expect(message).toContain("•1× [Bentos] Bento A : 105,00 DH");
   });
 });
 
@@ -136,9 +136,9 @@ describe("Formule Duo 2 : plat au choix", () => {
       ["formule-duo", "Formules Solo / Duo / Family"],
     ]);
     const message = buildWhatsappOrderMessage(lines, 996, categories);
-    expect(message).toContain("• 2× [Formules Solo / Duo / Family] Formule Duo 2 — Plat : Saté — 478,00 DH");
-    expect(message).toContain("• 1× [Formules Solo / Duo / Family] Formule Duo 2 — Plat : Chop Suey — 239,00 DH");
-    expect(message).toContain("• 1× [Formules Solo / Duo / Family] Formule Duo — 279,00 DH");
+    expect(message).toContain("•2× [Formules Solo / Duo / Family] Formule Duo 2 — Plat : Saté : 478,00 DH");
+    expect(message).toContain("•1× [Formules Solo / Duo / Family] Formule Duo 2 — Plat : Chop Suey : 239,00 DH");
+    expect(message).toContain("•1× [Formules Solo / Duo / Family] Formule Duo : 279,00 DH");
     expect(message).toContain("Total : 996,00 DH");
   });
 });

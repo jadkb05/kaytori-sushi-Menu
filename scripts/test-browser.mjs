@@ -721,8 +721,8 @@ async function m04Cart(view) {
   const order = decodeURIComponent((await p.evaluate("window.__opened")) ?? "");
   const amount = (n) => n.toFixed(2).replace(".", ",");
   check(`panier ${view} : message WhatsApp, plat et formule, sous-totaux et total`,
-    order.startsWith("https://api.whatsapp.com/send?phone=212675565913&") && order.includes(`3× [Starters] ${dish.name} — ${amount(3 * dish.price)} DH`) &&
-    order.includes(`2× [Box Promotion] ${zen.name} — ${amount(2 * zen.price)} DH`) && order.includes(`Total : ${amount(total)} DH`) && !order.includes("Duo 2"), order);
+    order.startsWith("https://api.whatsapp.com/send?phone=212675565913&") && order.includes(`3× [Starters] ${dish.name} : ${amount(3 * dish.price)} DH`) &&
+    order.includes(`2× [Box Promotion] ${zen.name} : ${amount(2 * zen.price)} DH`) && order.includes(`Total : ${amount(total)} DH`) && !order.includes("Duo 2"), order);
   if (SHOTS) writeFileSync(join(SHOTS, `whatsapp-${view}.txt`), order);
   check(`panier ${view} : aucune erreur`, p.errors.length === 0, p.errors);
   await p.close();
