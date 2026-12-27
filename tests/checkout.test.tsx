@@ -269,7 +269,6 @@ describe("message WhatsApp", () => {
     expect(buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(delivery))).toBe(
       [
         "Bonjour Kaytôri,",
-        "",
         "👉Client :",
         "Livraison - Carte",
         "Yasmine El Amrani",
@@ -291,7 +290,7 @@ describe("message WhatsApp", () => {
 
   it("à emporter : ni adresse, ni quartier, ni localisation ; commande inchangée", () => {
     expect(buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(pickup))).toBe(
-      `Bonjour Kaytôri,\n\n👉Client :\nEmporter - Carte\nYasmine El Amrani\n0612345678\n\n${order}`,
+      `Bonjour Kaytôri,\n👉Client :\nEmporter - Carte\nYasmine El Amrani\n0612345678\n\n${order}`,
     );
   });
 

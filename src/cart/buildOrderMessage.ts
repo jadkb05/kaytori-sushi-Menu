@@ -67,8 +67,7 @@ export function buildWhatsappOrderMessage(
 
   return [
     `Bonjour ${SITE.nameAccent},`,
-    "",
-    ...(checkout ? clientBlock(checkout) : []),
+    ...(checkout ? clientBlock(checkout) : [""]),
     "👉Commande :",
     ...detail,
     "━".repeat(8),
