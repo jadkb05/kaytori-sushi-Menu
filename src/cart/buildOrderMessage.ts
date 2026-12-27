@@ -39,18 +39,15 @@ export function lineSubtotalDh(line: CartLine): number {
   return line.unitPriceDh * line.quantity;
 }
 
-/** Bloc client : mode et paiement, nom et téléphone, adresse et quartier (livraison), position GPS si donnée. */
+/** Bloc client, une information par ligne : mode et paiement, nom, téléphone, puis en livraison adresse, quartier et position GPS si donnée. */
 function clientBlock(c: CheckoutDetails): string[] {
-  const join = (parts: (string | undefined)[], separator: string) => parts.filter(Boolean).join(separator);
-  const place = join([c.address, c.neighborhood?.replace(/\s*\/\s*/g, " - ")], " -\n ");
-  return [
-    "👉Client :",
-    `•${join([c.mode === "pickup" ? "À emporter" : "Livraison", c.payment && paymentMethod(c.payment).label], " - ")}`,
-    `•${join([c.fullName, c.phone], " : ")}`,
-    ...(c.mode === "delivery" && place ? [`•${place}`] : []),
-    ...(c.mode === "delivery" && c.locationUrl ? [`•Localisation : ${c.locationUrl}`] : []),
-    "",
-  ];
+  const mode = c.mode === "pickup" ? "Emporter" : "Livraison";
+  const payment = c.payment && (c.payment === "card" ? "Carte" : paymentMethod(c.payment).label);
+  const place =
+    c.mode === "delivery"
+      ? [c.address, c.neighborhood?.replace(/\s*\/\s*/g, " - "), c.locationUrl && `Localisation : ${c.locationUrl}`]
+      : [];
+  return ["👉Client :", [mode, payment].filter(Boolean).join(" - "), ...[c.fullName, c.phone, ...place].filter((l): l is string => Boolean(l)), ""];
 }
 
 /**

@@ -209,13 +209,13 @@ describe("mode de paiement", () => {
 
   it.each([
     ["cash", "Espèces"],
-    ["card", "Carte bancaire"],
+    ["card", "Carte"],
   ] as const)("%s : accepté pour les deux modes, à côté du mode dans le message", (payment, label) => {
     for (const mode of ["delivery", "pickup"] as const) {
       const info = { ...delivery, mode, payment };
       expect(validateCheckout(info)).toEqual({});
       const msg = buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(info));
-      expect(msg).toContain(`👉Client :\n•${mode === "delivery" ? "Livraison" : "À emporter"} - ${label}\n`);
+      expect(msg).toContain(`👉Client :\n${mode === "delivery" ? "Livraison" : "Emporter"} - ${label}\n`);
       expect(msg).toContain(totalLine);
       expect(msg).not.toMatch(/payé|réglé/i);
     }
@@ -271,11 +271,12 @@ describe("message WhatsApp", () => {
         "Bonjour Kaytôri,",
         "",
         "👉Client :",
-        "•Livraison - Carte bancaire",
-        "•Yasmine El Amrani : 0612345678",
-        "•12 rue des Lilas, imm. 4, 2e étage -",
-        " Oasis - Bachkou - Polo",
-        "•Localisation : https://maps.app.goo.gl/abc123",
+        "Livraison - Carte",
+        "Yasmine El Amrani",
+        "0612345678",
+        "12 rue des Lilas, imm. 4, 2e étage",
+        "Oasis - Bachkou - Polo",
+        "Localisation : https://maps.app.goo.gl/abc123",
         "",
         order,
       ].join("\n"),
@@ -285,12 +286,12 @@ describe("message WhatsApp", () => {
   it("localisation vide omise, adresse et quartier conservés", () => {
     const msg = buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails({ ...delivery, locationUrl: "" }));
     expect(msg).not.toMatch(/Localisation/);
-    expect(msg).toContain("2e étage -\n Oasis - Bachkou - Polo\n\n👉Commande :");
+    expect(msg).toContain("2e étage\nOasis - Bachkou - Polo\n\n👉Commande :");
   });
 
   it("à emporter : ni adresse, ni quartier, ni localisation ; commande inchangée", () => {
     expect(buildWhatsappOrderMessage(lines, total, undefined, checkoutDetails(pickup))).toBe(
-      `Bonjour Kaytôri,\n\n👉Client :\n•À emporter - Carte bancaire\n•Yasmine El Amrani : 0612345678\n\n${order}`,
+      `Bonjour Kaytôri,\n\n👉Client :\nEmporter - Carte\nYasmine El Amrani\n0612345678\n\n${order}`,
     );
   });
 
