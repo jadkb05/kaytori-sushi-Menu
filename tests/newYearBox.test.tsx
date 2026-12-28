@@ -8,7 +8,7 @@ import { getMenu } from "../src/data/menuSource";
 import { PRODUCTION_MENU } from "../src/data/productionMenu";
 import { renderPages } from "../src/entry-server";
 import { posterImageSrcSet } from "../src/lib/media";
-import { FORMULE_IMAGE_WIDTHS } from "../src/menu/FormulesGrid";
+import { POSTER_IMAGE_WIDTHS } from "../src/menu/PosterGrid";
 import { otherPageUrl } from "../src/menu/menuDeepLinks";
 import { searchMenu } from "../src/menu/menuSearch";
 
@@ -36,7 +36,7 @@ describe("catalogue", () => {
 
   it("affiche d'origine et versions WebP présentes pour chaque box", () => {
     for (const { image } of NEW_YEAR_BOXES) {
-      const files = posterImageSrcSet(image, FORMULE_IMAGE_WIDTHS)!.split(", ").map((c) => c.split(" ")[0]);
+      const files = posterImageSrcSet(image, POSTER_IMAGE_WIDTHS)!.split(", ").map((c) => c.split(" ")[0]);
       for (const f of [image, ...files]) expect(existsSync(new URL(`../public${f}`, import.meta.url)), f).toBe(true);
     }
   });

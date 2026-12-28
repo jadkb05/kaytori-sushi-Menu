@@ -14,8 +14,7 @@ import { groupItemsForMenuTab } from "../data/menuTabSections";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { CARD_LIST } from "../menu/cardParts";
 import { DishRow } from "../menu/DishRow";
-import { FormulesGrid } from "../menu/FormulesGrid";
-import { NewYearBoxGrid } from "../menu/NewYearBoxGrid";
+import { PosterGrid } from "../menu/PosterGrid";
 import { ArrowIcon, Sparks } from "../home/HomeDecor";
 import { HERO_PHOTO } from "../home/homeContent";
 import { useMenu } from "../menu/MenuProvider";
@@ -186,11 +185,9 @@ const MenuSections = memo(function MenuSections({
               {FORMULE_MIDI_SCHEDULE_HINT}
             </p>
           ) : null}
-          {/* Même fiche sur les deux pages ; les formules (/formules) ont leur affiche et leur composition. */}
-          {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
-            <FormulesGrid items={items} highlightId={highlightId} eagerPosters={sectionIndex === 0 ? 2 : 0} />
-          ) : category === NEW_YEAR_BOX_CATEGORY ? (
-            <NewYearBoxGrid items={items} highlightId={highlightId} />
+          {/* /formules et /new-year-box : mêmes cartes à affiche ; /menu : fiches en ligne. */}
+          {category === NEW_YEAR_BOX_CATEGORY || isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
+            <PosterGrid items={items} highlightId={highlightId} eagerPosters={sectionIndex === 0 ? 2 : 0} />
           ) : (
             <ul className={CARD_LIST}>
               {groups.map((g, gi) => (
@@ -515,7 +512,7 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
 
       <main
         id="contenu-principal"
-        className={`mx-auto ${page === "new-year-box" ? "max-w-[47rem] sm:pt-7" : "max-w-5xl"} px-3 pb-12 pt-4 sm:px-6`}
+        className={`mx-auto ${page === "menu" ? "max-w-5xl" : "max-w-[47rem]"} ${page === "new-year-box" ? "sm:pt-7" : ""} px-3 pb-12 pt-4 sm:px-6`}
       >
         <div className="space-y-8">
           <MenuSections menu={menu} sections={sections} highlightId={highlightId} />

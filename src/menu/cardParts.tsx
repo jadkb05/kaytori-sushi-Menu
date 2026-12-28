@@ -1,4 +1,4 @@
-/** Éléments communs aux cartes de /menu (DishRow) et de /formules (FormulesGrid) : même fiche, mêmes contrôles. */
+/** Éléments communs aux cartes de /menu (DishRow) et aux cartes à affiche de /formules et /new-year-box (PosterGrid). */
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { useHydrated } from "../lib/hydration";
@@ -25,22 +25,8 @@ export const cardShell = (highlighted: boolean) =>
 /** Colonne de droite : prix puis contrôles. */
 export const CARD_SIDE = "relative z-[1] flex w-[5rem] shrink-0 flex-col items-center min-[375px]:w-[5.4rem]";
 
-/**
- * Description compacte (2 lignes sur /menu). « Voir plus » seulement si le texte dépasse `maxLines` ;
- * il est alors réduit à `collapsed`, pour laisser la place du bouton.
- */
-export function DishDescription({
-  text,
-  maxLines = 2,
-  full = "line-clamp-2",
-  collapsed = full,
-}: {
-  text: string;
-  maxLines?: number;
-  /** Classe line-clamp de `maxLines` lignes. */
-  full?: string;
-  collapsed?: string;
-}) {
+/** Description compacte (2 lignes sur /menu). « Voir plus » seulement si le texte dépasse. */
+export function DishDescription({ text }: { text: string }) {
   const fullRef = useRef<HTMLParagraphElement>(null);
   const hydrated = useHydrated();
   const [expanded, setExpanded] = useState(false);
@@ -54,13 +40,13 @@ export function DishDescription({
       if (!node) return;
       const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
       if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
-      setOverflows(node.scrollHeight > lineHeight * maxLines + 1);
+      setOverflows(node.scrollHeight > lineHeight * 2 + 1);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [text, hydrated, maxLines]);
+  }, [text, hydrated]);
 
   return (
     <div className="relative mt-0.5">
@@ -75,7 +61,7 @@ export function DishDescription({
         </p>
       ) : null}
       <p
-        className={`${CARD_TEXT} ${expanded ? "" : overflows ? collapsed : full}`}
+        className={`${CARD_TEXT} ${expanded ? "" : "line-clamp-2"}`}
       >
         {text}
       </p>

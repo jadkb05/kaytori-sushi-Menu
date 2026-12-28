@@ -6,7 +6,7 @@ import { menuForPage } from "../src/data/menuPages";
 import { renderPages } from "../src/entry-server";
 import { HERO_TITLE_IMAGE } from "../src/home/homeContent";
 import { posterImageSrcSet } from "../src/lib/media";
-import { FORMULE_IMAGE_WIDTHS } from "../src/menu/FormulesGrid";
+import { POSTER_IMAGE_WIDTHS } from "../src/menu/PosterGrid";
 import { dishImage, dishPhotoAlt } from "../src/menu/menuDisplay";
 
 const url = (p: string) => new URL(`../public${p}`, import.meta.url);
@@ -17,10 +17,10 @@ describe("images allégées", () => {
     const items = menuForPage(getMenu(), "formules").items;
     expect(items).toHaveLength(20);
     for (const item of items) {
-      const srcSet = posterImageSrcSet(dishImage(item), FORMULE_IMAGE_WIDTHS);
+      const srcSet = posterImageSrcSet(dishImage(item), POSTER_IMAGE_WIDTHS);
       expect(srcSet, item.name).not.toBeNull();
       const files = srcSet!.split(", ").map((c) => c.split(" ")[0]);
-      expect(files).toHaveLength(FORMULE_IMAGE_WIDTHS.length);
+      expect(files).toHaveLength(POSTER_IMAGE_WIDTHS.length);
       for (const f of [dishImage(item), ...files]) expect(existsSync(url(f)), f).toBe(true);
     }
     expect(posterImageSrcSet("/formules/formule-duo.jpeg", [360])).toBeNull();

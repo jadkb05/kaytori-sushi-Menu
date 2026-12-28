@@ -14,7 +14,7 @@ from PIL import Image
 FOLDER = Path(__file__).resolve().parent.parent / "public/new-year-box"
 QUALITY = 82
 
-# Même liste de largeurs que FORMULE_IMAGE_WIDTHS (src/menu/FormulesGrid.tsx).
+# Même liste de largeurs que POSTER_IMAGE_WIDTHS (src/menu/PosterGrid.tsx).
 POSTER_WIDTHS = (224, 288, 360, 540, 750, 960)
 
 # Bannières fournies par le client (téléphone ; tablette et ordinateur) : images entières, seulement redimensionnées.

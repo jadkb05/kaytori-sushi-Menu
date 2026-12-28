@@ -241,7 +241,7 @@ async function midi() {
     const twins = await p.evaluate(`document.querySelectorAll(".midi-when-open,.midi-when-closed").length`);
     check(`midi ${state} : script de tête`, (await p.evaluate(`document.documentElement.dataset.midi`)) === state);
     check(`midi ${state} : cartes actives après hydratation`, (state === "open" ? after === 0 : after > 0) && twins === 0, { after, twins });
-    if (state === "closed") check("midi closed : horaire sous le prix, à la place du « + », dans la carte", await p.evaluate(`[...document.querySelectorAll('#root li button[disabled]')].every(b=>{const r=b.getBoundingClientRect(),li=b.closest("li"),c=li.getBoundingClientRect(),d=li.querySelector(".bg-gold-price").getBoundingClientRect();return r.top>=d.bottom&&r.left>=li.querySelector("h3").parentElement.getBoundingClientRect().right&&r.right<=c.right&&r.bottom<=c.bottom&&!li.querySelector('[aria-label^="Ajouter"]')})`));
+    if (state === "closed") check("midi closed : horaire à droite du prix, à la place du « + », dans la carte", await p.evaluate(`[...document.querySelectorAll('#root li button[disabled]')].every(b=>{const r=b.getBoundingClientRect(),li=b.closest("li"),c=li.getBoundingClientRect(),d=li.querySelector(".bg-gold-price").getBoundingClientRect();return r.left>=d.right&&r.right<=c.right&&r.bottom<=c.bottom&&!li.querySelector('[aria-label^="Ajouter"]')})`));
     check(`midi ${state} : aucune erreur`, p.errors.length === 0, p.errors);
     await p.s("Network.setBlockedURLs", { urls: ["*/assets/App-*.js", "*/assets/formules-*.js"] });
     await p.goto("/formules?sans-react");
@@ -578,28 +578,42 @@ async function m04Grid() {
     await sleep(300);
     const cards = await p.evaluate(`[...document.querySelectorAll("main section")].flatMap((s,k)=>[...s.querySelectorAll('li[id^="plat-"]')].map((e,i)=>{
       const b=x=>{const r=x.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height}};
-      const im=e.querySelector("img"),price=e.querySelector(".bg-gold-price"),h=e.querySelector("h3"),plus=e.querySelector('[aria-label^="Ajouter"]'),minus=e.querySelector('[aria-label^="Retirer"]'),text=h.parentElement;
-      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],name:h.textContent,price:price.firstElementChild.textContent,priceBox:b(price),h:b(h),text:b(text),size:Math.min(...[...text.querySelectorAll("p")].map(x=>parseFloat(getComputedStyle(x).fontSize))),cutOff:[h,...text.querySelectorAll("p:not([aria-hidden])")].some(x=>x.scrollWidth>x.clientWidth+1||x.scrollHeight>x.clientHeight+3),more:[...text.querySelectorAll("button")].some(x=>x.textContent==="Voir plus"),plus:b(plus),minus:minus&&b(minus)}}))`);
-    check(`formules ${w} px : ${formules.length} cartes, noms et prix du catalogue, dans l'ordre`, cards.length === formules.length && cards.every((c, i) => c.id === formules[i].id && c.name === formules[i].name && c.price === money(formules[i].price)), cards.map((c) => [c.id, c.name, c.price]));
-    const columns = w < 1024 ? 1 : 2;
-    check(`formules ${w} px : ${columns} carte${columns > 1 ? "s" : ""} par ligne, comme /menu, de même largeur`, cards.every((c, i) => {
-      const next = cards[i + 1];
-      const sameRow = !!next && next.k === c.k && Math.abs(next.card.t - c.card.t) < 1;
-      const expected = columns === 2 && c.i % 2 === 0 && !!next && next.k === c.k;
-      return sameRow === expected && (!sameRow || Math.abs(next.card.h - c.card.h) < 1) && Math.abs(c.card.w - cards[0].card.w) < 1;
-    }));
-    check(`formules ${w} px : affiches entières, chargées, proportions gardées, vide < 3 %`, cards.every((c) => c.nat[0] > 0 && Math.abs(c.img.w / c.img.h / (c.nat[0] / c.nat[1]) - 1) < 0.03), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
-    check(`formules ${w} px : affiche sous 45 % de la hauteur d'écran`, cards.every((c) => c.img.h < 0.45 * (w < 700 ? 844 : 900)), cards[0].img);
+      const im=e.querySelector("img"),price=e.querySelector(".bg-gold-price"),h=e.querySelector("h3"),plus=e.querySelector('[aria-label^="Ajouter"]'),minus=e.querySelector('[aria-label^="Retirer"]'),text=h.nextElementSibling,more=e.querySelector("[aria-expanded]"),lh=parseFloat(getComputedStyle(text).lineHeight);
+      return{k,i,id:e.id.slice(5),card:b(e),img:b(im),nat:[im.naturalWidth,im.naturalHeight],name:h.textContent,price:price.textContent,priceBox:b(price),h:b(h),text:b(text),lines:Math.round(text.clientHeight/lh),size:parseFloat(getComputedStyle(text).fontSize),cutOff:text.scrollHeight>text.clientHeight+3,more:!!more&&getComputedStyle(more).visibility==="visible",wide:h.scrollWidth>h.clientWidth+1,plus:b(plus),minus:minus&&b(minus)}}))`);
+    check(`formules ${w} px : ${formules.length} cartes, noms et prix du catalogue, dans l'ordre`, cards.length === formules.length && cards.every((c, i) => c.id === formules[i].id && c.name === formules[i].name && c.price === `${Number(formules[i].price)} DH`), cards.map((c) => [c.id, c.name, c.price]));
+    check(`formules ${w} px : deux cartes par ligne, de même taille dans une section`, cards.every((c, i) => {
+      // Sous 360 px, un nom long peut prendre deux lignes : hauteur alors égale par rangée seulement.
+      const prev = cards[i - 1], same = w < 360 ? (c.i % 2 ? prev : c) : cards.find((x) => x.k === c.k);
+      return Math.abs(c.card.w - cards[0].card.w) < 1 && Math.abs(c.card.h - same.card.h) < 1.5 && (c.i % 2 ? Math.abs(prev.card.t - c.card.t) < 1 && c.card.l > prev.card.r : c.i === 0 || c.card.t > prev.card.b);
+    }), cards.map((c) => [c.id, c.card]));
+    check(`formules ${w} px : affiches chargées, dans le cadre New Year Box, rognées de moins de 5 % (décor)`, cards.every((c) => c.nat[0] > 0 && Math.abs(c.img.w / c.img.h - 1167 / 1280) < 0.01 && c.nat[0] / c.nat[1] / (1167 / 1280) > 0.95), cards.map((c) => [c.id, c.nat, c.img.w, c.img.h]));
     const after = await p.evaluate(heights);
     check(`formules ${w} px : même hauteur de carte avec ou sans quantité`, before.length === after.length && before.every((h, i) => Math.abs(h - after[i]) < 0.5), { before, after });
-    check(`formules ${w} px : affiche, texte, prix alignés sans chevauchement ; texte entier ou « Voir plus », ≥ 11 px`, cards.every((c) => c.img.r < c.text.l && c.h.t - c.img.t >= 0 && c.h.t - c.img.t < 5 && c.text.r <= c.priceBox.l && Math.abs(c.priceBox.t - c.card.t) < 2 && Math.abs(c.priceBox.r - c.card.r) < 2 && c.text.b <= c.card.b && c.img.b <= c.card.b && c.size >= 11 && c.cutOff === c.more), cards.map((c) => [c.id, c.img, c.text, c.priceBox, c.size, c.cutOff, c.more]));
-    const heightsShown = cards.map((c) => c.card.h);
-    check(`formules ${w} px : toutes les cartes à la même hauteur (Formule Solo), ≤ 150 px`, Math.max(...heightsShown) - Math.min(...heightsShown) < 1 && heightsShown[0] <= 150, cards.map((c) => [c.id, c.card.h]));
-    const opened = await p.evaluate(`(async()=>{const b=[...document.querySelectorAll('li[id^="plat-"] button')].filter(x=>x.textContent==="Voir plus");b.forEach(x=>x.click());await new Promise(r=>setTimeout(r,200));const cut=[...document.querySelectorAll('li[id^="plat-"] p:not([aria-hidden])')].filter(x=>x.className.includes("text-[0.76rem]")&&x.scrollHeight>x.clientHeight+3).length;const over=document.documentElement.scrollWidth>innerWidth;[...document.querySelectorAll('li[id^="plat-"] button')].filter(x=>x.textContent==="Voir moins").forEach(x=>x.click());await new Promise(r=>setTimeout(r,200));return{n:b.length,cut,over,back:[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)}})()`);
-    check(`formules ${w} px : « Voir plus » montre toute la composition, « Voir moins » referme`, opened.cut === 0 && !opened.over && (w > 390 || opened.n > 0) && opened.back.every((h, i) => Math.abs(h - heightsShown[i]) < 1), opened);
-    check(`formules ${w} px : « + » et « − » sous le prix, dans la carte, ≥ 36 px`, cards.every((c) => c.plus.t >= c.priceBox.b && c.plus.t - c.priceBox.b < 12 && c.plus.b <= c.card.b && c.plus.r <= c.card.r && (c.minus ? c.minus.l >= c.text.r - 2 : Math.abs(c.plus.l + c.plus.r - c.priceBox.l - c.priceBox.r) < 3) && c.plus.w >= 36 && c.plus.h >= 36 && (!c.minus || (c.minus.h >= 36 && Math.abs(c.minus.t - c.plus.t) < 1 && c.minus.r <= c.plus.l))), cards.map((c) => [c.id, c.plus, c.minus, c.priceBox]));
+    check(`formules ${w} px : nom, texte (3 lignes au plus) puis prix sous l'affiche ; texte entier ou « Voir plus », ≥ 12 px`, cards.every((c) => c.h.t >= c.img.b && c.text.t >= c.h.b && c.priceBox.t >= c.text.b && c.priceBox.b <= c.card.b && c.lines <= 3 && c.size >= 12 && !c.wide && c.cutOff === c.more), cards.map((c) => [c.id, c.lines, c.size, c.cutOff, c.more, c.wide]));
+    check(`formules ${w} px : « − » et « + » à droite du prix, dans la carte, ≥ 36 px`, cards.every((c) => c.plus.r <= c.card.r && c.plus.b <= c.card.b && c.plus.w >= 36 && c.plus.h >= 36 && c.priceBox.r <= (c.minus ?? c.plus).l + 0.5 && (!c.minus || (c.minus.h >= 36 && Math.abs(c.minus.t - c.plus.t) < 1 && c.minus.r <= c.plus.l + 0.5))), cards.map((c) => [c.id, c.plus, c.minus, c.priceBox]));
+    // « Voir plus » : texte entier par-dessus l'affiche, sans bouger la grille ; même bouton pour refermer.
+    const opened = await p.evaluate(`(async()=>{const wait=()=>new Promise(r=>setTimeout(r,200)),list=[...document.querySelectorAll('li[id^="plat-"] [aria-expanded]')].filter(x=>getComputedStyle(x).visibility==="visible"),hs=()=>[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height);list.forEach(x=>x.click());await wait();
+      const bad=list.filter(x=>{const li=x.closest("li"),o=li.querySelector("[data-full-description]");if(!o||x.textContent!=="Voir moins")return true;const r=o.getBoundingClientRect(),c=li.getBoundingClientRect();return r.top<c.top||r.left<c.left||r.right>c.right||o.scrollHeight>o.clientHeight+1||o.lastElementChild.textContent!==li.querySelector("h3").nextElementSibling.textContent}).map(x=>x.closest("li").id);
+      const during=hs(),over=document.documentElement.scrollWidth>innerWidth;return{n:list.length,bad,during,over}})()`);
+    await p.shot(`formules-${w}-voir-plus`);
+    const closed = await p.evaluate(`(async()=>{document.querySelectorAll('[aria-expanded="true"]').forEach(x=>x.click());await new Promise(r=>setTimeout(r,200));return document.querySelectorAll("[data-full-description]").length})()`);
+    check(`formules ${w} px : « Voir plus » montre toute la composition sans bouger la grille, « Voir moins » referme`, opened.n > 0 && opened.bad.length === 0 && !opened.over && closed === 0 && opened.during.every((h, i) => Math.abs(h - after[i]) < 0.5), { ...opened, closed });
     check(`formules ${w} px : ni débordement ni rangée défilante, aucune erreur`, (await p.evaluate(`document.documentElement.scrollWidth<=innerWidth&&![...document.querySelectorAll("main *")].some(e=>/auto|scroll/.test(getComputedStyle(e).overflowX))`)) && p.errors.length === 0, p.errors);
     await p.shot(`formules-${w}`);
+    if (newYear.enabled) {
+      // Carte d'une box en promotion et carte New Year Box : mêmes mesures, mêmes styles, élément par élément.
+      const card = (id) => `(()=>{const li=document.getElementById(${JSON.stringify(id)}),o=li.getBoundingClientRect();return JSON.stringify([...li.querySelectorAll("*")].filter(e=>!e.closest(".sr-only")).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e),text=/^(H3|P)$/.test(e.tagName)||e.matches(".bg-gold-price");return[e.tagName,...[r.left-o.left,r.top-o.top,text?0:r.width,r.height].map(v=>Math.round(v)),...["fontFamily","fontSize","fontWeight","lineHeight","color","backgroundColor","backgroundImage","borderRadius","borderColor","borderWidth","boxShadow","padding","margin","gap"].map(k=>c[k])]}))})()`;
+      await p.goto("/formules");
+      await p.evaluate(`sessionStorage.clear();localStorage.clear()`);
+      await p.goto("/formules?vide");
+      const promo = await p.evaluate(card("plat-formule-zen-box"));
+      const widths = `[document.querySelector('li[id^="plat-"]').getBoundingClientRect().width,document.querySelector('li[id^="plat-"]').getBoundingClientRect().left]`;
+      const mine = await p.evaluate(widths);
+      await p.goto("/new-year-box");
+      const festive = await p.evaluate(card("plat-new-year-zen-box"));
+      check(`formules ${w} px : carte identique à celle de /new-year-box (mesures, polices, couleurs, ombres)`, promo === festive && promo.length > 500, [promo, festive]);
+      check(`formules ${w} px : même largeur et même position de carte que /new-year-box`, JSON.stringify(mine) === JSON.stringify(await p.evaluate(widths)), mine);
+    }
     await p.close();
   }));
 

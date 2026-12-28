@@ -13,7 +13,7 @@ from PIL import Image
 PUBLIC = Path(__file__).resolve().parent.parent / "public"
 QUALITY = 82
 
-# Même liste de largeurs que FORMULE_IMAGE_WIDTHS (src/menu/FormulesGrid.tsx).
+# Même liste de largeurs que POSTER_IMAGE_WIDTHS (src/menu/PosterGrid.tsx).
 POSTER_WIDTHS = (224, 288, 360, 540, 750, 960)
 
 
