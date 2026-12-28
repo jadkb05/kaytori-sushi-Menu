@@ -13,6 +13,9 @@ export const MENU_PATH = "/menu";
 /** Page des formules et promotions. */
 export const FORMULES_PATH = "/formules";
 
+/** Page des box du Nouvel An. */
+export const NEW_YEAR_BOX_PATH = "/new-year-box";
+
 export type ResponsiveImage = {
   src: string;
   srcSet: string;

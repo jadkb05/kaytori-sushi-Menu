@@ -140,6 +140,7 @@ export function QuantityControls({
   addLabel,
   removeLabel,
   className = "",
+  fill = "border-kaytori-photoGreen bg-kaytori-photoGreen",
 }: {
   inCart: number;
   onAdd: () => void;
@@ -149,6 +150,8 @@ export function QuantityControls({
   removeLabel: string;
   /** Précédée d'une espace. */
   className?: string;
+  /** Vert du « + ». */
+  fill?: string;
 }) {
   return (
     <div className={`flex items-center justify-center gap-1 px-1 py-1.5${className}`}>
@@ -169,7 +172,7 @@ export function QuantityControls({
         aria-label={addLabel}
       >
         <span
-          className={`${round} border-[1.5px] border-kaytori-photoGreen bg-kaytori-photoGreen text-kaytori-goldLight`}
+          className={`${round} border-[1.5px] ${fill} text-kaytori-goldLight`}
           aria-hidden
         >
           <svg viewBox="0 0 20 20" className="h-[15px] w-[15px]">

@@ -3,19 +3,20 @@ import { CartAnnouncer } from "../cart/CartAnnouncer";
 import { CartBar } from "../components/CartBar";
 import { MenuFooter } from "../components/MenuFooter";
 import { MenuSearch } from "../components/MenuSearch";
-import { ReassuranceBand } from "../components/ReassuranceBand";
 import { SiteHeaderBar } from "../components/SiteHeader";
 import { FORMULE_MIDI_SCHEDULE_HINT, isFormuleMidiOffer } from "../data/formuleMidiAvailability";
 import { isFormuleCarouselCategory } from "../data/formulesPromos";
 import { MENU_PAGE_PATHS, menuForPage, pageOfItem, type MenuPageId } from "../data/menuPages";
 import type { MenuSnapshot } from "../data/menuSource";
+import { NEW_YEAR_BOX_CATEGORY } from "../data/newYearBoxes";
 import { menuCategoryDisplayMode, menuCategoryPcsHeadings } from "../data/menuRows";
 import { groupItemsForMenuTab } from "../data/menuTabSections";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import { CARD_LIST } from "../menu/cardParts";
 import { DishRow } from "../menu/DishRow";
 import { FormulesGrid } from "../menu/FormulesGrid";
-import { ArrowIcon } from "../home/HomeDecor";
+import { NewYearBoxGrid } from "../menu/NewYearBoxGrid";
+import { ArrowIcon, Sparks } from "../home/HomeDecor";
 import { HERO_PHOTO } from "../home/homeContent";
 import { useMenu } from "../menu/MenuProvider";
 import { categoryAnchorId, categoryDisplayTitle, formuleSectionSubtitle } from "../menu/menuDisplay";
@@ -44,8 +45,8 @@ function withGroups(menu: MenuSnapshot, sections: ReturnType<typeof toSections>)
 }
 
 /**
- * Bannière de chaque page : photo (préchargée dans menu/index.html et formules/index.html), titre, lien vers
- * l'autre page. Le titre visible est le H1 des deux pages ; la marque de l'en-tête n'en est pas un.
+ * Bannière de chaque page : photo (préchargée dans le <head> de la page), titre, bouton « Accueil »
+ * (demande du client). Le titre visible est le H1 de la page ; la marque de l'en-tête n'en est pas un.
  */
 const BANNERS = {
   menu: {
@@ -58,37 +59,58 @@ const BANNERS = {
       height: 645,
     },
     position: "object-[50%_40%]",
-    href: MENU_PAGE_PATHS.formules,
-    link: "Formules & Promotions",
   },
   formules: {
     title: "Formules & Promotions",
     photo: HERO_PHOTO,
     // Photo sombre d'origine : éclaircie à l'affichage, le fichier (partagé avec l'accueil) ne change pas.
     position: "object-[50%_60%] brightness-[1.3] sm:object-[50%_52%] sm:brightness-[1.45]",
-    href: MENU_PAGE_PATHS.menu,
-    link: "Voir le Menu",
+  },
+  "new-year-box": {
+    title: "New Year Box",
+    // Images fournies par le client (scripts/generate-new-year-box-images.py) ; `mobile` : jusqu'à 639 px.
+    photo: {
+      src: "/new-year-box/banniere-large-1600.webp",
+      srcSet: "/new-year-box/banniere-large-1280.webp 1280w, /new-year-box/banniere-large-1600.webp 1600w, /new-year-box/banniere-large-2172.webp 2172w",
+      width: 2172,
+      height: 724,
+    },
+    mobile: "/new-year-box/banniere-rubans-640.webp 640w, /new-year-box/banniere-rubans-828.webp 828w, /new-year-box/banniere-rubans-1290.webp 1290w",
+    position: "object-top sm:object-[50%_70%]",
   },
 } as const;
 
 function PageBanner({ page }: { page: MenuPageId }) {
-  const { title, photo, position, href, link } = BANNERS[page];
+  const { title, photo, position } = BANNERS[page];
+  const festive = page === "new-year-box";
+  const image = (
+    <img
+      src={photo.src}
+      srcSet={photo.srcSet}
+      sizes={festive ? "100vw" : "(min-width: 400px) 100vw, 400px"}
+      width={photo.width}
+      height={photo.height}
+      alt=""
+      fetchPriority="high"
+      className={`absolute inset-0 -z-20 h-full w-full object-cover ${position}`}
+    />
+  );
   return (
     <section aria-labelledby={`${page}-titre`} className="relative isolate overflow-hidden bg-home-night">
-      <img
-        src={photo.src}
-        srcSet={photo.srcSet}
-        sizes="(min-width: 400px) 100vw, 400px"
-        width={photo.width}
-        height={photo.height}
-        alt=""
-        fetchPriority="high"
-        className={`absolute inset-0 -z-20 h-full w-full object-cover ${position}`}
-      />
+      {festive ? (
+        <picture>
+          <source media="(max-width: 639px)" srcSet={BANNERS["new-year-box"].mobile} sizes="100vw" width={1672} height={941} />
+          {image}
+        </picture>
+      ) : (
+        image
+      )}
+      {festive ? <Sparks lively /> : null}
       {/* Filtre : assombrit toute la photo, un peu plus derrière le texte. */}
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_48%_75%_at_50%_45%,rgba(4,15,10,0.6),rgba(4,15,10,0.1))]" />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-home-night/30 via-transparent to-home-night/40" />
-      <div className="flex min-h-[200px] flex-col items-center justify-center gap-4 px-4 py-8 text-center sm:min-h-[260px] sm:gap-5 lg:min-h-[300px]">
+      <div aria-hidden className={`absolute inset-0 -z-10 bg-[radial-gradient(ellipse_48%_75%_at_50%_45%,rgba(4,15,10,0.6),rgba(4,15,10,0.1))]${festive ? " hidden" : ""}`} />
+      <div aria-hidden className={`absolute inset-0 -z-10 bg-gradient-to-b from-home-night/30 via-transparent to-home-night/40${festive ? " hidden" : ""}`} />
+      {/* New Year Box : 16:9 sur téléphone, puis 3:1 (400 px de haut au plus). */}
+      <div className={`flex min-h-[200px] flex-col items-center justify-center gap-4 px-4 py-8 text-center sm:min-h-[260px] sm:gap-5 lg:min-h-[300px]${festive ? " max-sm:min-h-[clamp(190px,56.25vw,260px)] max-sm:gap-3 sm:!min-h-[clamp(260px,33.33vw,400px)]" : ""}`}>
         <h1
           id={`${page}-titre`}
           className="font-display text-[clamp(1.65rem,7.6vw,2.1rem)] font-bold leading-tight tracking-tight text-kaytori-cream [text-shadow:0_2px_16px_rgba(0,0,0,0.75)] sm:text-[2.7rem] lg:text-[3.1rem]"
@@ -97,11 +119,11 @@ function PageBanner({ page }: { page: MenuPageId }) {
         </h1>
         <span aria-hidden className="h-px w-20 bg-gradient-to-r from-transparent via-kaytori-gold to-transparent sm:w-28" />
         <a
-          href={href}
-          className="group inline-flex min-h-[46px] items-center gap-2.5 rounded-full border border-kaytori-gold bg-home-night/25 px-6 font-sans text-[0.95rem] font-semibold text-kaytori-goldLight backdrop-blur-[3px] [text-shadow:0_1px_6px_rgba(0,0,0,0.85)] outline-none transition-colors hover:bg-home-night/50 focus-visible:ring-2 focus-visible:ring-kaytori-goldLight"
+          href="/"
+          className={`group inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-kaytori-gold bg-home-night/25 px-3.5 font-sans text-[0.9rem] font-semibold text-kaytori-goldLight backdrop-blur-[3px] [text-shadow:0_1px_6px_rgba(0,0,0,0.85)] outline-none transition-colors hover:bg-home-night/50 focus-visible:ring-2 focus-visible:ring-kaytori-goldLight${festive ? " max-sm:bg-home-night/70" : ""}`}
         >
-          {link}
-          <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          <ArrowIcon className="h-3.5 w-3.5 rotate-180 transition-transform group-hover:-translate-x-1" />
+          Accueil
         </a>
       </div>
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-kaytori-gold/70 to-transparent" />
@@ -143,6 +165,8 @@ const MenuSections = memo(function MenuSections({
               <span className="ml-auto shrink-0 whitespace-nowrap font-sans text-[0.68rem] font-medium uppercase tracking-[0.14em] text-kaytori-muted">
                 {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
                   `${items.length} ${/^box\b/i.test(category) ? "box" : `formule${items.length !== 1 ? "s" : ""}`}`
+                ) : category === NEW_YEAR_BOX_CATEGORY ? (
+                  `${items.length} boxes`
                 ) : (
                   <>
                     {items.length} plat{items.length !== 1 ? "s" : ""}
@@ -165,6 +189,8 @@ const MenuSections = memo(function MenuSections({
           {/* Même fiche sur les deux pages ; les formules (/formules) ont leur affiche et leur composition. */}
           {isFormuleCarouselCategory(category, menu.formuleSectionNames) ? (
             <FormulesGrid items={items} highlightId={highlightId} eagerPosters={sectionIndex === 0 ? 2 : 0} />
+          ) : category === NEW_YEAR_BOX_CATEGORY ? (
+            <NewYearBoxGrid items={items} highlightId={highlightId} />
           ) : (
             <ul className={CARD_LIST}>
               {groups.map((g, gi) => (
@@ -198,10 +224,10 @@ const MenuSections = memo(function MenuSections({
 
 /**
  * Menu digital — un seul scroll, catégories sticky. /menu (point d'entrée QR code) affiche les plats,
- * /formules les formules et promotions : même menu, même panier, mêmes composants.
+ * /formules les formules et promotions, /new-year-box les box du Nouvel An : même menu, même panier, mêmes composants.
  */
 export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
-  /** Menu complet, lu via la couche d'accès (MenuProvider) : la recherche couvre les deux pages. */
+  /** Menu complet, lu via la couche d'accès (MenuProvider) : la recherche couvre toutes les pages. */
   const fullMenu = useMenu();
   const menu = useMemo(() => menuForPage(fullMenu, page), [fullMenu, page]);
   const SECTIONS = useMemo(() => toSections(menu), [menu]);
@@ -440,10 +466,10 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
         </SiteHeaderBar>
       </header>
 
-      <ReassuranceBand />
-
       <PageBanner page={page} />
 
+      {/* Sommaire inutile quand la page n'a qu'une section (/new-year-box). */}
+      {SECTIONS.length > 1 ? (
       <div ref={stickyRef} className="sticky top-14 z-20 shadow-[0_6px_16px_-10px_rgba(10,15,13,0.25)]">
         <nav className="border-b border-kaytori-black/[0.06] bg-[#fbf8f1]" aria-label="Catégories du menu">
           <ul
@@ -485,10 +511,11 @@ export function MenuPage({ page = "menu" }: { page?: MenuPageId }) {
           </ul>
         </nav>
       </div>
+      ) : null}
 
       <main
         id="contenu-principal"
-        className="mx-auto max-w-5xl px-3 pb-12 pt-4 sm:px-6"
+        className={`mx-auto ${page === "new-year-box" ? "max-w-[47rem] sm:pt-7" : "max-w-5xl"} px-3 pb-12 pt-4 sm:px-6`}
       >
         <div className="space-y-8">
           <MenuSections menu={menu} sections={sections} highlightId={highlightId} />

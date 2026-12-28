@@ -2,6 +2,7 @@
  * Page d'accueil (/) : rendu, liens vers le menu (/menu), contenu aligné sur le menu statique,
  * informations pratiques confirmées, redirection des anciens liens du menu servi à la racine.
  */
+import { NEW_YEAR_BOX_ENABLED } from "../src/data/newYearBoxes";
 import { existsSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -11,7 +12,7 @@ import { menuForPage } from "../src/data/menuPages";
 import { getMenu } from "../src/data/menuSource";
 import { HomePage } from "../src/home/HomePage";
 import { renderPages } from "../src/entry-server";
-import { dishMenuHref, FEATURED_DISHES, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, FORMULES_PATH, HERO_PHOTO, HERO_TITLE_IMAGE } from "../src/home/homeContent";
+import { dishMenuHref, FEATURED_DISHES, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, FORMULES_PATH, NEW_YEAR_BOX_PATH, HERO_PHOTO, HERO_TITLE_IMAGE } from "../src/home/homeContent";
 import { legacyMenuUrl } from "../src/home/legacyMenuHash";
 import { MENU_DEEP_LINKS, resolveDishDeepLink, resolveMenuDeepLink } from "../src/menu/menuDeepLinks";
 
@@ -70,8 +71,10 @@ describe("page d'accueil : structure", () => {
     const hero = page.slice(page.indexOf('<main id="contenu"'), page.indexOf('id="restaurant"'));
     const buttons = [...hero.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]);
     expect(buttons).toEqual([["/menu", "Voir le Menu"], ["/formules", "Formules &amp; Promotions"]]);
+    // Troisième bouton, après les deux autres : seulement quand la collection New Year Box est active.
+    expect(hero.split(`href="${NEW_YEAR_BOX_PATH}"`)).toHaveLength(NEW_YEAR_BOX_ENABLED ? 2 : 1);
     const styles = [...hero.matchAll(/<a href="[^"]*" class="([^"]*)"/g)].map((m) => m[1]);
-    expect(styles).toHaveLength(2);
+    expect(styles).toHaveLength(NEW_YEAR_BOX_ENABLED ? 3 : 2);
     expect(styles[0]).toBe(styles[1]);
     expect(visibleText).not.toContain("Découvrir le restaurant");
   });
@@ -88,7 +91,7 @@ describe("page d'accueil : structure", () => {
     for (const href of menuLinks) {
       if (href === "/") continue;
       const [path, hash] = href.split("#");
-      expect([MENU_PATH, FORMULES_PATH]).toContain(path);
+      expect([MENU_PATH, FORMULES_PATH, NEW_YEAR_BOX_PATH]).toContain(path);
       if (hash) expect(isPageLink(path, hash), href).toBe(true);
     }
   });
@@ -151,7 +154,7 @@ describe("page d'accueil : informations pratiques (confirmées, identiques au me
     expect(visibleText).toContain(SITE.callDisplay);
     expect(page).toContain(`phone=${SITE.whatsappE164}`);
     // Rien de non confirmé : pas de code postal ni de réservation annoncés. La livraison est
-    // affichée par le menu (« Livraison gratuite ») : l'engagement « Livraison rapide » est autorisé.
+    // confirmée par le restaurant (« Livraison gratuite ») : l'engagement « Livraison rapide » est autorisé.
     expect(visibleText.toLowerCase()).not.toMatch(/réserv|\b20\d{3}\b/);
   });
 });

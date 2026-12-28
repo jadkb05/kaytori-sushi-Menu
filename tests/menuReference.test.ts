@@ -25,7 +25,7 @@ describe("source du menu", () => {
     const menu = getStaticMenu();
     expect(menu.items).toBe(YUMLO_MENU);
     expect(menu.categories).toBe(YUMLO_CATEGORIES);
-    expect(getMenu()).toBe(PRODUCTION_MENU);
+    expect(getMenu().items.slice(0, PRODUCTION_MENU.items.length)).toEqual(PRODUCTION_MENU.items);
     expect(getMenu()).not.toBe(menu);
   });
 });

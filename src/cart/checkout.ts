@@ -207,7 +207,7 @@ export function checkoutDetails(info: CheckoutInfo): CheckoutDetails {
 }
 
 /**
- * Livraison offerte : seule règle existante (bandeau « Livraison gratuite » du site). Aucun frais
+ * Livraison offerte : seule règle existante (ancien bandeau « Livraison gratuite » du site). Aucun frais
  * n'est ajouté au total.
  */
 export const DELIVERY_FEE_LABEL = "offerte";

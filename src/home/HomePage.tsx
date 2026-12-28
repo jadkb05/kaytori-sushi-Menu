@@ -2,20 +2,24 @@ import { useEffect } from "react";
 import { BrandLogo } from "../components/BrandLogo";
 import { WhatsAppIcon } from "../components/Icons";
 import { SITE, whatsappHref } from "../config/site";
+import { enabled as newYearBoxEnabled } from "../data/new-year-box.json";
 import { useCurrentYear } from "../lib/hydration";
 import { isPrerendered } from "../lib/mountPage";
 import { HomeHeader, OrderLink } from "./HomeHeader";
-import { ArrowIcon, ChefHatIcon, Eyebrow, LeafIcon, ScooterIcon, SeigaihaLines, WaveDivider } from "./HomeDecor";
-import { FEATURED_DISHES, FORMULES_PATH, HERO_MOBILE_PHOTO, HERO_PHOTO, HERO_TITLE_IMAGE, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, STORY_PHOTOS, dishMenuHref, type FeaturedDish } from "./homeContent";
+import { ArrowIcon, ChefHatIcon, Eyebrow, LeafIcon, ScooterIcon, SeigaihaLines, WaveDivider, Sparks } from "./HomeDecor";
+import { FEATURED_DISHES, FORMULES_PATH, HERO_MOBILE_PHOTO, HERO_PHOTO, HERO_TITLE_IMAGE, HOME_SECTIONS, MENU_PATH, MENU_SHORTCUTS, NEW_YEAR_BOX_PATH, STORY_PHOTOS, dishMenuHref, type FeaturedDish } from "./homeContent";
 
 const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-home-lantern focus-visible:ring-offset-2";
 
 /** « @kaytorisushi » depuis l'URL du profil Instagram. */
 const instagramHandle = SITE.instagram.split("/").filter(Boolean).pop();
 
+/** Même texte pour les trois boutons de la bannière. */
+const HERO_BUTTON_TEXT = "!font-bold text-[1.15rem] max-sm:text-[clamp(0.77rem,3.45vw,0.92rem)] max-[349px]:text-[1rem]";
+
 /** Or plus vif que `home-lantern`, relevé sur la maquette du restaurant. */
 const HERO_BUTTON =
-  "!bg-[#EEBA50] hover:!bg-home-lanternSoft min-h-[52px] whitespace-nowrap text-[1rem] sm:px-7 max-sm:min-h-[48px] max-sm:px-3 max-sm:text-[clamp(0.77rem,3.45vw,0.92rem)] max-[349px]:px-6 max-[349px]:text-[0.92rem]";
+  `!bg-[#EEBA50] hover:!bg-home-lanternSoft min-h-[52px] whitespace-nowrap sm:px-7 max-sm:min-h-[48px] max-sm:px-3 max-[349px]:px-6 ${HERO_BUTTON_TEXT}`;
 
 /** Épingle rouge des liens « Localisation ». */
 function RedPin() {
@@ -88,6 +92,23 @@ function Hero() {
             <OrderLink href={FORMULES_PATH} className={HERO_BUTTON} icon={null}>
               Formules & Promotions
             </OrderLink>
+            {/* Collection de saison (src/data/new-year-box.json) : centré sous les deux boutons. */}
+            {newYearBoxEnabled ? (
+              <div className="gold-halo relative isolate col-span-full w-[calc(50%-8px)] justify-self-center max-sm:w-[calc(50%-4px)] max-[349px]:w-full">
+                <a
+                  href={NEW_YEAR_BOX_PATH}
+                  className={`gold-glint group isolate flex min-h-[52px] w-full items-center justify-center gap-3 whitespace-nowrap rounded-full bg-[#EEBA50] px-3 font-sans max-sm:min-h-[48px] max-sm:gap-1.5 max-sm:px-2 max-[349px]:gap-2.5 ${HERO_BUTTON_TEXT} ${focusRing} focus-visible:ring-offset-home-night`}
+                >
+                  {/* Liseré : lumière dorée qui tourne, visible sur 2 px autour du fond vert. */}
+                  <span aria-hidden className="gold-ring absolute left-1/2 top-1/2 -z-20 aspect-square w-[120%]" />
+                  <span aria-hidden className="absolute inset-[2px] -z-20 rounded-full bg-home-night transition-colors group-hover:bg-home-velvet" />
+                  <Sparks />
+                  <span aria-hidden className="gold-star text-[#FFE2A0]">✦</span>
+                  <span className="bg-gradient-to-b from-[#FFF3CF] via-[#F8D588] to-[#EEBA50] bg-clip-text text-transparent">New Year Box</span>
+                  <span aria-hidden className="gold-star text-[#FFE2A0] [animation-delay:-1.1s]">✦</span>
+                </a>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

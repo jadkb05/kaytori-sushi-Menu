@@ -90,7 +90,7 @@ describe("branchement panier ↔ menu chargé", () => {
         </CartProvider>
       </MenuProvider>,
     );
-    expect(inside).toContain(`data-items="${PRODUCTION_MENU.items.length}"`);
+    expect(inside).toContain(`data-items="${getMenu().items.length}"`);
     const outside = renderToStaticMarkup(
       <CartProvider>
         <Probe />

@@ -13,14 +13,16 @@ const banner = (file: string) => {
 };
 
 describe("bannière de /menu", () => {
-  it("une photo fixe, le titre « Menu » en H1 et un bouton vers /formules ; plus de carrousel ni de lien séparé", () => {
+  it("une photo fixe, le titre « Menu » en H1 et un bouton « Accueil » ; plus de carrousel ni de lien séparé", () => {
     const { html, section } = banner("menu/index.html");
     expect(section.match(/<img /g)).toHaveLength(1);
     expect(section).toContain('src="/banner/menu-sushis.jpg"');
     expect(section).toMatch(/<h1 id="menu-titre"[^>]*>Menu<\/h1>/);
     expect(html.match(/<h1[^>]*>.*?<\/h1>/g)?.map((h) => h.replace(/<[^>]*>/g, ""))).toEqual(["Menu"]);
-    expect(html.match(/<a href="\/formules"/g)).toHaveLength(1);
-    expect(section).toContain('<a href="/formules"');
+    for (const file of ["menu/index.html", "formules/index.html", "new-year-box/index.html"].filter((f) => pages.some((p) => p.file === f))) {
+      const links = [...banner(file).section.matchAll(/<a href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((m) => [m[1], m[2].replace(/<[^>]*>/g, "")]);
+      expect(links, file).toEqual([["/", "Accueil"]]);
+    }
     expect(html).not.toMatch(/Photos de couverture|\/media\/cover\/|\/banner\/kaytori/);
   });
 
@@ -38,11 +40,11 @@ describe("bannière de /menu", () => {
     for (const candidate of srcSet.split(", ")) expect(read(`public${candidate.split(" ")[0]}`).length).toBeGreaterThan(0);
   });
 
-  it("mêmes styles que /formules : seuls la photo, son cadrage, le titre et le lien changent", () => {
+  it("mêmes styles que /formules : seuls la photo, son cadrage et le titre changent", () => {
     const neutral = (file: string) =>
       banner(file).section
         .replace(/<img [^>]*>/, "<img>").replace(/(menu|formules)-titre/g, "titre").replace(/<(\/?)h[12]/g, "<$1h")
-        .replace(/href="[^"]*"/, "").replace(/>(Menu|Formules &amp; Promotions|Voir le Menu)</g, "><");
+        .replace(/href="[^"]*"/, "").replace(/>(Menu|Formules &amp; Promotions)</g, "><");
     expect(neutral("menu/index.html")).toBe(neutral("formules/index.html"));
   });
 });

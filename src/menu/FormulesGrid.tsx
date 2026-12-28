@@ -22,11 +22,23 @@ const posterAlt = (item: YumloMenuItem) =>
   `Affiche ${[item.name, describedContent(item)].filter(Boolean).join(" : ")}, ${formatPriceDH(item.priceMAD)} DH`;
 
 /** Affiche entière (`object-contain` : ni recadrage, ni déformation) ; version allégée en erreur → fichier d'origine. */
-function Poster({ item, sizes, eager = false, className }: { item: YumloMenuItem; sizes: string; eager?: boolean; className: string }) {
+export function Poster({
+  item,
+  sizes,
+  eager = false,
+  className,
+  size = FORMULE_IMAGE_SIZE_BY_ID[item.id] ?? FORMULE_IMAGE_SIZE,
+}: {
+  item: YumloMenuItem;
+  sizes: string;
+  eager?: boolean;
+  className: string;
+  /** Dimensions du fichier d'origine. */
+  size?: { width: number; height: number };
+}) {
   const [resizedFailed, setResizedFailed] = useState(false);
   const original = dishImage(item);
   const srcSet = resizedFailed ? null : posterImageSrcSet(original, FORMULE_IMAGE_WIDTHS);
-  const { width, height } = FORMULE_IMAGE_SIZE_BY_ID[item.id] ?? FORMULE_IMAGE_SIZE;
   return (
     <img
       loading={eager ? "eager" : "lazy"}
@@ -36,15 +48,15 @@ function Poster({ item, sizes, eager = false, className }: { item: YumloMenuItem
       src={original}
       onError={srcSet ? () => setResizedFailed(true) : undefined}
       alt={posterAlt(item)}
-      width={width}
-      height={height}
+      width={size.width}
+      height={size.height}
       className={className}
     />
   );
 }
 
 /** Affiche agrandie : Échap, « Fermer » ou un toucher à côté la referme ; le focus revient à la carte. */
-function PosterDialog({ item, onClose }: { item: YumloMenuItem; onClose: () => void }) {
+export function PosterDialog({ item, size, onClose }: { item: YumloMenuItem; size?: { width: number; height: number }; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const opener = document.activeElement;
@@ -71,7 +83,7 @@ function PosterDialog({ item, onClose }: { item: YumloMenuItem; onClose: () => v
       onClick={onClose}
       className="fixed inset-0 z-[9999] flex flex-col items-center justify-center gap-3 bg-kaytori-black/80 p-3 backdrop-blur-[2px]"
     >
-      <Poster item={item} eager sizes="(min-width: 768px) 640px, 96vw" className="h-auto max-h-[calc(100dvh-6rem)] w-auto max-w-full rounded-xl object-contain" />
+      <Poster item={item} size={size} eager sizes="(min-width: 768px) 640px, 96vw" className="h-auto max-h-[calc(100dvh-6rem)] w-auto max-w-full rounded-xl object-contain" />
       <button
         ref={closeRef}
         type="button"

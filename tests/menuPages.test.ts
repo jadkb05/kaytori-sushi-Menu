@@ -2,15 +2,20 @@
 import { describe, expect, it } from "vitest";
 import { menuForPage, pageOfItem } from "../src/data/menuPages";
 import { getMenu } from "../src/data/menuSource";
-import { PRODUCTION_MENU_DATA as data } from "../src/data/productionMenu";
+import { withNewYearBoxes } from "../src/data/newYearBoxes";
+import { PRODUCTION_MENU, PRODUCTION_MENU_DATA as data } from "../src/data/productionMenu";
 import { FORMULES_HASH } from "../src/home/legacyMenuHash";
 import { formulesAnchors } from "../src/menu/menuDeepLinks";
 
-const full = getMenu();
+const full = PRODUCTION_MENU;
 const menu = menuForPage(full, "menu");
 const formules = menuForPage(full, "formules");
 
 describe("répartition des 274 produits", () => {
+  it("menu publié = ces produits, plus la collection New Year Box quand elle est active", () => {
+    expect(getMenu()).toEqual(withNewYearBoxes(full));
+  });
+
   it("254 plats sur /menu, 20 formules sur /formules : mêmes objets, chacun une seule fois, dans l'ordre", () => {
     expect([menu.items.length, formules.items.length]).toEqual([254, 20]);
     const all = [...formules.items, ...menu.items];

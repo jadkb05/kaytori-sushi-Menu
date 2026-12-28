@@ -10,6 +10,7 @@
  * Il sert aux tests de référence et de repli de catégorie pour le message WhatsApp.
  */
 import type { CategoryDisplayMode } from "./menuRows";
+import { withNewYearBoxes } from "./newYearBoxes";
 import { PRODUCTION_MENU } from "./productionMenu";
 import { YUMLO_CATEGORIES, YUMLO_MENU, type YumloMenuItem } from "./yumloMenu";
 
@@ -55,7 +56,9 @@ export function getStaticMenu(): MenuSnapshot {
   return REFERENCE_SNAPSHOT;
 }
 
-/** Menu public : données de production (src/data/menu.json), disponibles immédiatement. */
+const PUBLIC_MENU = withNewYearBoxes(PRODUCTION_MENU);
+
+/** Menu public : données de production (src/data/menu.json) et New Year Box, disponibles immédiatement. */
 export function getMenu(): MenuSnapshot {
-  return PRODUCTION_MENU;
+  return PUBLIC_MENU;
 }

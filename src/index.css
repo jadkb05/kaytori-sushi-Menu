@@ -53,6 +53,73 @@
   }
 }
 
+/* Bouton « New Year Box » de l'accueil : un reflet doré passe toutes les 5 s (transform seul). */
+.gold-glint {
+  position: relative;
+  overflow: hidden;
+}
+.gold-glint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 226, 150, 0.5) 50%, transparent 62%);
+  transform: translateX(-110%);
+  pointer-events: none;
+  animation: gold-glint 4s ease-in-out 1s infinite;
+}
+@keyframes gold-glint {
+  0% { transform: translateX(-110%); }
+  28%, 100% { transform: translateX(110%); }
+}
+
+/* Particules dorées de la bannière New Year Box et de son bouton d'accueil (opacité et transform seuls). */
+.spark {
+  border-radius: 9999px;
+  background: #ffe2a0;
+  box-shadow: 0 0 6px 1px rgba(238, 186, 80, 0.75);
+  opacity: 0.5;
+  animation: spark 7s ease-in-out infinite;
+}
+@keyframes spark {
+  0%, 100% { opacity: 0; transform: translateY(8px) scale(0.6); }
+  50% { opacity: 0.9; transform: translateY(-8px) scale(1); }
+}
+
+/* Bouton New Year Box : halo, liseré tournant, étoiles (opacité et transform seuls). */
+.gold-halo::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, #ffd672, rgba(238, 186, 80, 0.75));
+  filter: blur(11px);
+  opacity: 0.6;
+  animation: gold-halo 2.4s ease-in-out infinite;
+}
+@keyframes gold-halo {
+  0%, 100% { opacity: 0.5; transform: scale(0.98); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+.gold-ring {
+  background: conic-gradient(#b98325, #eeba50 20%, #fffbe8 28%, #eeba50 36%, #b98325 50%, #eeba50 70%, #fffbe8 78%, #eeba50 86%, #b98325);
+  transform: translate(-50%, -50%);
+  animation: gold-ring 5s linear infinite;
+}
+@keyframes gold-ring {
+  from { transform: translate(-50%, -50%) rotate(0); }
+  to { transform: translate(-50%, -50%) rotate(1turn); }
+}
+.gold-star { animation: gold-star 2.2s ease-in-out infinite; }
+@keyframes gold-star {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gold-glint::after { display: none; }
+  .spark, .gold-halo::before, .gold-ring, .gold-star { animation: none; }
+}
+
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
     html {

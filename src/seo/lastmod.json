@@ -1,14 +1,18 @@
 {
   "/": {
-    "lastmod": "2026-12-26",
-    "contentSha256": "03c6df17126e2c29d235d2cc9a9cc3ab102f6a11c0822b9226b2298c951342e6"
+    "lastmod": "2026-12-28",
+    "contentSha256": "ffc4d31bbe4afa4ad168ab80b3f685b5004f8a95a885f7d1a67cb9fa3ecabba3"
   },
   "/menu": {
-    "lastmod": "2026-12-25",
-    "contentSha256": "2eb3e47cfb658ae046fad9f4a5a2830ae2a9678e5a9abf4f58d08e67bfff4c07"
+    "lastmod": "2026-12-28",
+    "contentSha256": "d5094cbebc89d14823b3d140bbcb13ece71ba8893039e91a1e3b7f05e0f8c28f"
   },
   "/formules": {
-    "lastmod": "2026-12-26",
-    "contentSha256": "c6bb11eeccb7bcbbb55ac507c6596b4c6038312f4f6735b960030d18e6daf7f3"
+    "lastmod": "2026-12-28",
+    "contentSha256": "c22dd9e30bf93b919dc0cac104c2295dd8bbc77f2a8dd3941b991bb969de3ccd"
+  },
+  "/new-year-box": {
+    "lastmod": "2026-12-28",
+    "contentSha256": "53cb19f5ad068355e5de4c2e5999bb608b6fe7f9124fd95e245897eab9095398"
   }
 }

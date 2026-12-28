@@ -1,12 +1,13 @@
 /**
  * Point d'entrée du prérendu (build SSR de Vite, exécuté par scripts/prerender.mjs).
- * Mêmes arbres React que src/home/main.tsx, src/main.tsx et src/formules/main.tsx, mêmes données (src/data/menu.json).
+ * Mêmes arbres React que src/home/main.tsx, src/main.tsx, src/formules/main.tsx et src/newYearBox/main.tsx, mêmes données (src/data/menu.json).
  */
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { App } from "./App";
-import { menuForPage } from "./data/menuPages";
+import { menuForPage, type MenuPageId } from "./data/menuPages";
 import { getMenu } from "./data/menuSource";
+import { NEW_YEAR_BOX_ENABLED } from "./data/newYearBoxes";
 import { HomePage } from "./home/HomePage";
 import { formulesAnchors } from "./menu/menuDeepLinks";
 import { EARLY_CLICKS_SCRIPT, LEGACY_HASH_SCRIPT, MIDI_FLAG_SCRIPT, movedAnchorsScript } from "./prerender/headScripts";
@@ -35,7 +36,7 @@ const jsonLdTag = (data: unknown) =>
 
 export function renderPages(): PrerenderedPage[] {
   const menu = getMenu();
-  const dishIds = (page: "menu" | "formules") => menuForPage(menu, page).items.map((it) => it.id);
+  const dishIds = (page: MenuPageId) => menuForPage(menu, page).items.map((it) => it.id);
   return [
     {
       file: "index.html",
@@ -58,5 +59,13 @@ export function renderPages(): PrerenderedPage[] {
       head: [`<script>${MIDI_FLAG_SCRIPT};${EARLY_CLICKS_SCRIPT}</script>`, jsonLdTag(menuPageJsonLd(menu, "formules"))].join("\n    "),
       dishIds: dishIds("formules"),
     },
+    ...(NEW_YEAR_BOX_ENABLED
+      ? [{
+          file: "new-year-box/index.html",
+          html: withoutPreloads(renderToString(<StrictMode><App page="new-year-box" /></StrictMode>)),
+          head: [`<script>${EARLY_CLICKS_SCRIPT}</script>`, jsonLdTag(menuPageJsonLd(menu, "new-year-box"))].join("\n    "),
+          dishIds: dishIds("new-year-box"),
+        }]
+      : []),
   ];
 }

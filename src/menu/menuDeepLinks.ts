@@ -76,15 +76,19 @@ export function resolveDishDeepLink(hash: string, menu: MenuSnapshot): string | 
 }
 
 /**
- * Ancre d'un contenu affiché sur l'autre page (ancien lien « /menu#menu-cat-formules-midi »…) : adresse
+ * Ancre d'un contenu affiché sur une autre page (ancien lien « /menu#menu-cat-formules-midi »…) : adresse
  * de cette page avec la même ancre, sinon null. Un fragment n'est jamais envoyé au serveur : la
  * redirection se fait dans le navigateur.
  */
 export function otherPageUrl(hash: string, menu: MenuSnapshot, page: MenuPageId): string | null {
-  const other: MenuPageId = page === "menu" ? "formules" : "menu";
-  const otherMenu = menuForPage(menu, other);
-  if (!resolveMenuDeepLink(hash, otherMenu) && !resolveDishDeepLink(hash, otherMenu)) return null;
-  return `${MENU_PAGE_PATHS[other]}#${menuDeepLinkFromHash(hash)}`;
+  for (const other of Object.keys(MENU_PAGE_PATHS) as MenuPageId[]) {
+    if (other === page) continue;
+    const otherMenu = menuForPage(menu, other);
+    if (resolveMenuDeepLink(hash, otherMenu) || resolveDishDeepLink(hash, otherMenu)) {
+      return `${MENU_PAGE_PATHS[other]}#${menuDeepLinkFromHash(hash)}`;
+    }
+  }
+  return null;
 }
 
 /** Toutes les ancres de /formules : liens courts, sections, formules (script de tête de /menu). */

@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "boxes": [
+    {"slug": "ikura", "name": "Ikura Box", "pieces": 36, "priceDh": 144},
+    {"slug": "golden", "name": "Golden Box", "pieces": 62, "priceDh": 329},
+    {"slug": "dragon", "name": "Dragon Box", "pieces": 46, "priceDh": 239},
+    {"slug": "aromaki", "name": "Aromaki Box", "pieces": 24, "priceDh": 189},
+    {"slug": "spring", "name": "Spring Box", "pieces": 34, "priceDh": 169},
+    {"slug": "crusty", "name": "Crusty Box", "pieces": 42, "priceDh": 234},
+    {"slug": "crispy", "name": "Crispy Box", "pieces": 42, "priceDh": 229},
+    {"slug": "osaka", "name": "Osaka Box", "pieces": 30, "priceDh": 179},
+    {"slug": "zen", "name": "Zen Box", "pieces": 16, "priceDh": 99},
+    {"slug": "crazy", "name": "Crazy Box", "pieces": 40, "priceDh": 234},
+    {"slug": "sakura", "name": "Sakura Box", "pieces": 36, "priceDh": 198},
+    {"slug": "fry", "name": "Fry Box", "pieces": 26, "priceDh": 139},
+    {"slug": "fuji", "name": "Fuji Box", "pieces": 24, "priceDh": 144},
+    {"slug": "tiger", "name": "Tiger Box", "pieces": 32, "priceDh": 209},
+    {"slug": "nara", "name": "Nara Box", "pieces": 30, "priceDh": 189},
+    {"slug": "ebi", "name": "Ebi Box", "pieces": 28, "priceDh": 149},
+    {"slug": "royal", "name": "Royal Box", "pieces": 86, "priceDh": 449},
+    {"slug": "salmon", "name": "Salmon Box", "pieces": 28, "priceDh": 234},
+    {"slug": "magic", "name": "Magic Box", "pieces": 34, "priceDh": 179}
+  ]
+}

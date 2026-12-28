@@ -1,5 +1,5 @@
 /**
- * Données structurées de /menu et de /formules, calculées depuis le menu affiché (même source, mêmes
+ * Données structurées de /menu, de /formules et de /new-year-box, calculées depuis le menu affiché (même source, mêmes
  * prix) : chaque plat est décrit une seule fois, sur la page qui l'affiche.
  * Le Restaurant complet (adresse, horaires…) est déclaré une seule fois, dans index.html : cette
  * page y renvoie par son @id. Aucun avis, aucune note, aucune condition de livraison.
@@ -15,6 +15,7 @@ const SITE_URL = "https://www.kaytori.com/";
 const PAGE_NAMES: Readonly<Record<MenuPageId, string>> = {
   menu: "Menu de Kaytôri Sushi",
   formules: "Formules et promotions de Kaytôri Sushi",
+  "new-year-box": "New Year Box de Kaytôri Sushi",
 };
 
 const offer = (priceMAD: string, name?: string) => ({

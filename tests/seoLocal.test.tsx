@@ -2,6 +2,7 @@
  * SEO-03 (robots.txt, sitemap.xml, en-têtes Vercel) et SEO-04 (H1, intro, infos locales visibles).
  * Les informations visibles du footer doivent correspondre exactement au JSON-LD d'index.html.
  */
+import { NEW_YEAR_BOX_ENABLED } from "../src/data/newYearBoxes";
 import { existsSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -154,7 +155,7 @@ describe("SEO-03 : robots.txt et sitemap.xml", () => {
     expect(robots).not.toMatch(/Disallow/i);
   });
 
-  it("sitemap.xml : XML bien formé, trois URL = canonicals de l'accueil, du menu et des formules, ni /admin ni ancre", () => {
+  it("sitemap.xml : XML bien formé, URL = canonicals de l'accueil, du menu, des formules et de New Year Box (si active), ni /admin ni ancre", () => {
     // Écrit au build (scripts/sitemap.mjs) ; dates : tests/sitemap.test.ts.
     const { xml } = buildSitemap(Object.fromEntries(Object.keys(SITEMAP_PAGES).map((p) => [p, "<body>"])), {});
     expect(existsSync(new URL("../public/sitemap.xml", import.meta.url))).toBe(false);
@@ -170,7 +171,7 @@ describe("SEO-03 : robots.txt et sitemap.xml", () => {
     }
     expect(stack).toEqual([]);
     const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
-    expect(locs).toEqual([SITE_URL, `${SITE_URL}menu`, `${SITE_URL}formules`]);
+    expect(locs).toEqual([SITE_URL, `${SITE_URL}menu`, `${SITE_URL}formules`, ...(NEW_YEAR_BOX_ENABLED ? [`${SITE_URL}new-year-box`] : [])]);
     expect(read("index.html")).toContain(`<link rel="canonical" href="${locs[0]}" />`);
     expect(read("menu/index.html")).toContain(`<link rel="canonical" href="${locs[1]}" />`);
     expect(read("formules/index.html")).toContain(`<link rel="canonical" href="${locs[2]}" />`);
@@ -189,6 +190,7 @@ describe("SEO-03 : vercel.json", () => {
     expect(config.rewrites).toEqual([
       { source: "/menu", destination: "/menu/index.html" },
       { source: "/formules", destination: "/formules/index.html" },
+      { source: "/new-year-box", destination: "/new-year-box/index.html" },
     ]);
     expect(config.rewrites.some((r) => r.source === "/")).toBe(false);
   });
@@ -200,6 +202,8 @@ describe("SEO-03 : vercel.json", () => {
       { source: "/menu/index.html", destination: "/menu", permanent: true },
       { source: "/formules/", destination: "/formules", permanent: true },
       { source: "/formules/index.html", destination: "/formules", permanent: true },
+      { source: "/new-year-box/", destination: "/new-year-box", permanent: true },
+      { source: "/new-year-box/index.html", destination: "/new-year-box", permanent: true },
     ]);
   });
 

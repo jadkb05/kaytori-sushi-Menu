@@ -170,6 +170,8 @@ const formules = FORMULE_SECTIONS.flatMap((id) => published.filter((p) => p.form
 /** Plats attendus sur chaque page : ensemble, ils font tout le menu publié. */
 const COUNTS = { "/menu": published.length - formules.length, "/formules": formules.length };
 const dishCount = COUNTS["/menu"];
+const newYear = JSON.parse(readFileSync(new URL("../src/data/new-year-box.json", import.meta.url), "utf8"));
+if (newYear.enabled) COUNTS["/new-year-box"] = newYear.boxes.length;
 
 /* ---------- Routes, sans navigateur ---------- */
 async function routes() {
@@ -177,6 +179,7 @@ async function routes() {
     ["/", 200], ["/menu", 200], ["/formules", 200], ["/robots.txt", 200], ["/sitemap.xml", 200],
     ["/index.html", 308, "/"], ["/menu/", 308, "/menu"], ["/menu/index.html", 308, "/menu"],
     ["/formules/", 308, "/formules"], ["/formules/index.html", 308, "/formules"], ["/formules/inconnue", 404],
+    ...(newYear.enabled ? [["/new-year-box", 200], ["/new-year-box/", 308, "/new-year-box"], ["/new-year-box/index.html", 308, "/new-year-box"]] : [["/new-year-box", 404]]),
     ["/kitte/", 404], ["/inconnue", 404], ["/menu/inconnue", 404], ["/admin", 404],
   ];
   for (const [path, status, location] of expected) {
@@ -187,8 +190,7 @@ async function routes() {
   for (const [path, count] of Object.entries(COUNTS)) {
     const html = await (await raw(path)).text();
     check(`HTML brut de ${path} : ${count} plats, sans « Chargement »`, html.split('<li id="plat-').length - 1 === count && !html.includes("Chargement du menu"));
-    const other = path === "/menu" ? "/formules" : "/menu";
-    check(`HTML brut de ${path} : lien vers ${other}`, html.includes(`<a href="${other}"`));
+    check(`HTML brut de ${path} : bouton « Accueil »`, /<a href="\/"[^>]*>(<svg.*?<\/svg>)?Accueil<\/a>/.test(html));
   }
   check("aucun X-Robots-Tag noindex en production", !!process.env.BASE_URL && !/www\.kaytori\.com|kaytori-sushi\.vercel\.app/.test(server.url) || !/noindex/.test((await raw("/formules")).headers.get("x-robots-tag") ?? ""));
   const locs = [...(await (await raw("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/www\.kaytori\.com([^<]*)<\/loc>/g)].map((m) => m[1]);
@@ -200,7 +202,7 @@ async function routes() {
 
 /* ---------- Hydratation et affichage ---------- */
 async function hydration(view) {
-  for (const [path, name] of [["/", "accueil"], ["/menu", "menu"], ["/formules", "formules"]]) {
+  for (const [path, name] of [["/", "accueil"], ["/menu", "menu"], ["/formules", "formules"], ...(newYear.enabled ? [["/new-year-box", "new-year-box"]] : [])]) {
     const off = await open(path, { view, js: false });
     await off.shot(`${name}-${view}-sans-js`);
     await off.close();
@@ -222,7 +224,7 @@ async function hydration(view) {
     if (name !== "accueil") {
       const covers = p.requests.filter((u) => /\/media\/covers?\/|\/banner\/kaytori/.test(u));
       check(`${name} ${view} : aucune photo de l'ancien carrousel téléchargée`, covers.length === 0, covers);
-      check(`${name} ${view} : un seul lien vers l'autre page dans le contenu`, (await p.evaluate(`document.querySelectorAll('#root a[href="${name === "menu" ? "/formules" : "/menu"}"]').length`)) === 1);
+      check(`${name} ${view} : un seul bouton « Accueil » dans le contenu`, (await p.evaluate(`[...document.querySelectorAll('#root main a[href="/"], #root h1~a[href="/"]')].filter(a=>a.textContent==="Accueil").length`)) === 1);
     }
     await p.shot(`${name}-${view}`);
     await p.close();
@@ -502,7 +504,7 @@ async function m04Pages() {
     check(`accueil ${view} : header sans « Commander »`, !/Commander/i.test(hero.header) && /Kaytôri Sushi/.test(hero.header), hero.header);
     const [m, f] = hero.a;
     check(`accueil ${view} : « Voir le Menu » et « Formules & Promotions », bonnes destinations`,
-      hero.a.length === 2 && m.t === "Voir le Menu" && m.h === "/menu" && f.t === "Formules & Promotions" && f.h === "/formules", hero);
+      hero.a.length === (newYear.enabled ? 3 : 2) && m.t === "Voir le Menu" && m.h === "/menu" && f.t === "Formules & Promotions" && f.h === "/formules", hero);
     if (view !== "pc") {
       await h.click('document.querySelector("header button[aria-expanded]")');
       // Clic intercepté : le lien est vérifié sans ouvrir Google Maps.
@@ -534,8 +536,8 @@ async function m04Pages() {
     const p = await open(path);
     const [nav, shown] = [await p.evaluate(tabs), await p.evaluate(titles)];
     check(`${path} : ${expected.length} catégories dans l'ordre, dès « ${expected[0]} »`, JSON.stringify(nav) === JSON.stringify(expected) && shown.length === expected.length && shown.every((t, i) => t.startsWith(expected[i])), { nav, shown });
-    await p.click(`document.querySelector('a[href="${path === "/menu" ? "/formules" : "/menu"}"]')`);
-    check(`${path} : lien vers l'autre page`, await p.until(`location.pathname===${JSON.stringify(path === "/menu" ? "/formules" : "/menu")}`));
+    await p.click(`document.querySelector('h1~a[href="/"]')`);
+    check(`${path} : bouton « Accueil » vers l'accueil`, await p.until(`location.pathname==="/"`));
     await p.close();
   }
 
@@ -566,7 +568,7 @@ async function m04Grid() {
     const p = await open("/formules", { view: [w, w < 700 ? 844 : 900, w < 700 ? 2 : 1, w < 1024], at: LUNCH });
     const banner = await p.evaluate(`(()=>{const s=document.querySelector("h1").closest("section"),r=e=>{const b=e.getBoundingClientRect();return{l:b.left,r:b.right,t:b.top,b:b.bottom,h:b.height}},i=s.querySelector("img"),a=s.querySelector("a"),h=document.querySelector("h1");return{s:r(s),h:r(h),a:r(a),href:a.getAttribute("href"),t:h.textContent,line:parseFloat(getComputedStyle(h).lineHeight),img:i.complete&&i.naturalWidth,page:document.documentElement.clientWidth}})()`); // page : largeur sans barre de défilement
     check(`formules ${w} px : bannière pleine largeur, titre sur une ligne et bouton centrés, hauteur ≤ 310 px`,
-      banner.img > 0 && banner.s.l === 0 && banner.s.r === banner.page && banner.s.h <= 310 && banner.t === "Formules & Promotions" && banner.href === "/menu" && banner.h.h < 1.5 * banner.line &&
+      banner.img > 0 && banner.s.l === 0 && banner.s.r === banner.page && banner.s.h <= 310 && banner.t === "Formules & Promotions" && banner.href === "/" && banner.h.h < 1.5 * banner.line &&
       [banner.h, banner.a].every((e) => Math.abs((e.l + e.r) / 2 - banner.page / 2) < 1 && e.t >= banner.s.t && e.b <= banner.s.b) && banner.h.b < banner.a.t && banner.a.h >= 44, banner);
     const heights = `[...document.querySelectorAll('li[id^="plat-"]')].map(e=>e.getBoundingClientRect().height)`;
     const before = await p.evaluate(heights);
@@ -639,14 +641,16 @@ async function m04Banner() {
       wa.w >= 40 && wa.h >= 40 && wa.right && wa.gap >= 6 && wa.lines && wa.brand, wa);
     const menu = await p.evaluate(read);
     await p.shot(`banniere-menu-${w}`);
-    await p.click(`document.querySelector('#root a[href="/formules"]')`);
-    const went = await p.until(`location.pathname==="/formules"&&document.readyState==="complete"`);
+    await p.click(`document.querySelector('#menu-titre~a[href="/"]')`);
+    const home = await p.until(`location.pathname==="/"&&document.readyState==="complete"&&!!document.querySelector('main a[href="/formules"]')`);
+    await p.click(`document.querySelector('main a[href="/formules"]')`);
+    const went = home && (await p.until(`location.pathname==="/formules"&&document.readyState==="complete"`));
     await p.ready();
     const formules = await p.evaluate(read);
-    check(`bannière ${w} px : « Menu » et bouton « Formules & Promotions » centrés, photo chargée, sans débordement`, menu.title === "Menu" && menu.link === "Formules & Promotions" && menu.href === "/formules" && menu.centered && menu.photo && !menu.over, menu);
+    check(`bannière ${w} px : « Menu » et bouton « Accueil » centrés, photo chargée, sans débordement`, menu.title === "Menu" && menu.link === "Accueil" && menu.href === "/" && menu.centered && menu.photo && !menu.over, menu);
     check(`bannière ${w} px : hauteur, filtre, titre, séparateur et bouton identiques à /formules`, menu.same === formules.same, [menu.same, formules.same]);
-    await p.click(`document.querySelector('#root a[href="/menu"]')`);
-    check(`bannière ${w} px : aller et retour entre les deux pages`, went && (await p.until(`location.pathname==="/menu"`)) && p.errors.length === 0, p.errors);
+    await p.click(`document.querySelector('#formules-titre~a[href="/"]')`);
+    check(`bannière ${w} px : « Accueil » ramène à l'accueil depuis les deux pages`, went && (await p.until(`location.pathname==="/"`)) && p.errors.length === 0, p.errors);
     await p.close();
   }));
 }
@@ -658,7 +662,8 @@ async function m04Cart(view) {
   const add = (id) => `${q(`#plat-${id}`)}.querySelector('button[aria-label^="Ajouter"]')`;
   const bar = `(${byText("button", "Voir le panier")})?.parentElement.innerText.replace(/\\s+/g," ")??""`;
   const has = (n, total) => p.until(`(()=>{const t=${bar};return t.includes("${n} ARTICLE")&&t.includes("${total.toFixed(2).replace(".", ",")} DH")})()`, 4000);
-  const go = (path) => p.click(`document.querySelector('a[href="${path}"]')`).then(() => p.until(`location.pathname==="${path}"&&document.readyState==="complete"`)).then(() => p.ready());
+  // D'une page à l'autre par l'accueil : bouton « Accueil » de la bannière, puis bouton de la page.
+  const go = (path) => p.click(`document.querySelector('h1~a[href="/"]')`).then(() => p.until(`location.pathname==="/"&&document.readyState==="complete"&&!!document.querySelector('main a[href="${path}"]')`)).then(() => p.click(`document.querySelector('main a[href="${path}"]')`)).then(() => p.until(`location.pathname==="${path}"&&document.readyState==="complete"`)).then(() => p.ready());
   let total = 2 * dish.price;
 
   await p.click(add(dish.id));
@@ -683,10 +688,10 @@ async function m04Cart(view) {
   await p.ready();
   check(`panier ${view} : conservé après actualisation`, await has(4, total), await p.evaluate(bar));
 
-  // Retour arrière : la page précédente peut ressortir de la mémoire avec un ancien panier.
+  // Retour arrière (deux fois : l'accueil est entre les deux) : la page peut ressortir de la mémoire avec un ancien panier.
   await p.click(add(dish.id));
   total += dish.price;
-  await p.evaluate("history.back()");
+  await p.evaluate("history.go(-2)");
   await p.until(`location.pathname==="/formules"&&document.readyState==="complete"`);
   await p.ready();
   check(`panier ${view} : à jour après le bouton Retour`, await has(5, total), await p.evaluate(bar));
@@ -728,6 +733,126 @@ async function m04Cart(view) {
   await p.close();
 }
 
+/* ---------- M05 : New Year Box ---------- */
+async function m05Pages() {
+  if (!newYear.enabled) return;
+  await Promise.all([320, 375, 390, 430, 768, 1440].map(async (w) => {
+    const view = [w, w < 700 ? 844 : w < 1000 ? 1024 : 900, w < 1000 ? 2 : 1, w < 1000];
+    const h = await open("/", { view });
+    const hero = await h.evaluate(`(()=>{const r=e=>{const b=e.getBoundingClientRect();return{l:b.left,r:b.right,t:b.top,b:b.bottom}};const a=[...document.querySelectorAll("main section:first-of-type a")];const n=a[2],s=getComputedStyle(n);return{r:a.map(r),href:n.getAttribute("href"),text:n.innerText.replace(/\\s+/g," "),same:["fontFamily","fontSize","fontWeight","borderRadius"].every(k=>getComputedStyle(a[0])[k]===s[k]&&getComputedStyle(a[1])[k]===s[k])&&[...n.children].slice(-3).every(e=>{const b=e.getBoundingClientRect(),q=n.getBoundingClientRect();return b.left>=q.left+6&&b.right<=q.right-6}),wave:r(document.querySelector("main section:first-of-type > svg")).t,over:document.documentElement.scrollWidth>innerWidth,vh:innerHeight}})()`);
+    const [m, f, n] = hero.r;
+    const row = { l: Math.min(m.l, f.l), r: Math.max(m.r, f.r), b: Math.max(m.b, f.b) };
+    check(`accueil ${w} px : New Year Box centré sous les deux boutons, mêmes dimensions et même police qu'eux, texte entier, dans l'écran`,
+      hero.href === "/new-year-box" && /New Year Box/.test(hero.text) && Math.abs((n.l + n.r) / 2 - (row.l + row.r) / 2) < 1 && n.t > row.b && n.t - row.b < 24 && Math.abs((n.r - n.l) - (f.r - f.l)) < 0.6 && Math.abs((n.b - n.t) - (f.b - f.t)) < 0.6 && Math.abs((m.r - m.l) - (f.r - f.l)) < 0.6 && hero.same && !hero.over && n.b < hero.vh, hero);
+    await h.shot(`m05-accueil-${w}`);
+    await h.click('document.querySelector(\'main a[href="/new-year-box"]\')');
+    check(`accueil ${w} px : le bouton ouvre /new-year-box`, await h.until(`location.pathname==="/new-year-box"&&${VISIBLE_DISHES}===${newYear.boxes.length}`));
+    await h.close();
+
+    const p = await open("/new-year-box", { view });
+    await p.ready();
+    await p.shot(`m05-page-${w}`);
+    const banners = [...new Set(p.requests.filter((u) => /banniere-/.test(u)).map((u) => u.match(/banniere-([a-z]+)/)[1]))].sort().join();
+    check(`new-year-box ${w} px : seule la bannière de cet écran est téléchargée`, banners === (w < 640 ? "rubans" : "large") && new Set(p.requests.filter((u) => /banniere-/.test(u))).size === 1, banners);
+    // Toutes les affiches chargées, comme après un défilement complet.
+    await p.evaluate(`document.querySelectorAll("main img").forEach(i=>{i.loading="eager"})`);
+    const loaded = await p.until(`[...document.querySelectorAll("main img")].every(i=>i.complete&&i.naturalWidth>0)`);
+    const grid = await p.evaluate(`(()=>{const c=[...document.querySelectorAll('li[id^="plat-"]')].map(e=>{const b=e.getBoundingClientRect(),i=e.querySelector("img"),k=i.getBoundingClientRect(),h=e.querySelector("h3");return{id:e.id,l:b.left,t:b.top,w:b.width,h:b.height,ratio:k.width/k.height,natural:i.naturalWidth/i.naturalHeight,fit:h.scrollWidth<=h.clientWidth,text:e.innerText.replace(/\\s+/g," ")}});return{c,over:document.documentElement.scrollWidth>innerWidth,banner:document.querySelector("#new-year-box-titre").closest("section").offsetHeight,middle:(()=>{const s=document.querySelector("#new-year-box-titre").closest("section"),b=s.getBoundingClientRect(),t=s.querySelector("h1").getBoundingClientRect(),a=s.querySelector("a").getBoundingClientRect();return[(t.top+a.bottom)/2-(b.top+b.bottom)/2,(t.left+t.right)/2-(b.left+b.right)/2,(a.left+a.right)/2-(b.left+b.right)/2]})()}})()`);
+    const { c } = grid;
+    check(`new-year-box ${w} px : deux box par ligne, cartes de même taille, sans débordement`, !grid.over && c.every((x, i) => (i % 2 ? x.t === c[i - 1].t && x.l > c[i - 1].l + c[i - 1].w : i === 0 || x.t > c[i - 1].t) && Math.abs(x.w - c[0].w) < 1 && Math.abs(x.h - c[0].h) < 1.5 && x.fit && x.w < 380), grid);
+    check(`new-year-box ${w} px : affiches entières, sans déformation`, loaded && c.every((x) => Math.abs(x.ratio - 1167 / 1280) < 0.01 && Math.abs(x.natural - 1167 / 1280) < 0.01), c.map((x) => [x.id, x.ratio]));
+    check(`new-year-box ${w} px : nom, pièces et prix de chaque box`, newYear.boxes.every((b, i) => c[i].text.includes(`${b.name} ${b.pieces} pièces ${b.priceDh} DH`)), c.map((x) => x.text));
+    // Quantité au panier : « − » et « + » tiennent à côté du prix, même le plus long.
+    const royal = `document.querySelector("#plat-new-year-royal-box")`;
+    for (let i = 0; i < 2; i += 1) await p.click(`${royal}.querySelector('[aria-label^="Ajouter"]')`);
+    const row2 = await p.evaluate(`(()=>{const li=${royal},r=e=>e.getBoundingClientRect(),a=r(li.querySelector(".bg-gold-price")),m=r(li.querySelector('[aria-label^="Retirer"]')),p=r(li.querySelector('[aria-label^="Ajouter"]')),c=r(li);return{ok:a.right<=m.left&&m.right<=p.left+1&&p.right<=c.right,badge:li.querySelector('[aria-label="2 au panier"]')!==null,h:c.height,v:[a.right,m.left,m.right,p.left,p.right,c.right]}})()`);
+    check(`new-year-box ${w} px : « − » et « + » à côté du prix, carte de même hauteur`, row2.ok && row2.badge && Math.abs(row2.h - c[0].h) < 1.5, row2);
+    await p.shot(`m05-panier-${w}`);
+    // Agrandissement : clic, puis Échap et « Fermer ».
+    await p.click(`${royal}.querySelector('[aria-label^="Agrandir"]')`);
+    const zoom = await p.evaluate(`(()=>{const i=document.querySelector('[role="dialog"] img'),b=i.getBoundingClientRect();return{l:b.left,r:b.right,t:b.top,b:b.bottom,w:b.width,ratio:b.width/b.height,vw:innerWidth,vh:innerHeight}})()`);
+    check(`new-year-box ${w} px : affiche agrandie, entière à l'écran`, zoom.l >= 0 && zoom.r <= zoom.vw && zoom.t >= 0 && zoom.b <= zoom.vh && zoom.w > c[0].w && Math.abs(zoom.ratio - 1167 / 1280) < 0.01, zoom);
+    await sleep(400);
+    await p.shot(`m05-zoom-${w}`);
+    await p.click(byText('[role="dialog"] button', "Fermer"));
+    check(`new-year-box ${w} px : affiche refermée, aucune erreur`, !(await p.evaluate(`!!document.querySelector('[role="dialog"]')`)) && p.errors.length === 0, p.errors);
+    await p.close();
+    // Format des images du client : 16:9 sur téléphone, 3:1 au-delà (400 px au plus).
+    check(`new-year-box ${w} px : titre et bouton au milieu de la bannière`, grid.middle.every((d) => Math.abs(d) < 1.5), grid.middle);
+    check(`new-year-box ${w} px : hauteur de la bannière`, Math.abs(grid.banner - (w < 640 ? Math.min(Math.max(w * 0.5625, 190), 260) : Math.min(Math.max(w / 3, 260), 400))) <= 1.5, grid.banner);
+  }));
+  const animated = `document.getAnimations().filter(a=>a.playState==="running"&&/spark|gold-/.test(a.animationName)).length`;
+  for (const path of ["/", "/new-year-box"]) {
+    const [on, off] = [await open(path), await open(path, { reducedMotion: true })];
+    const n = [await on.evaluate(animated), await off.evaluate(animated)];
+    check(`${path} : animations dorées, coupées si l'appareil demande moins de mouvement`, n[0] > 0 && n[1] === 0, n);
+    await on.close();
+    await off.close();
+  }
+}
+
+/** Panier commun aux trois pages, jusqu'au message WhatsApp (window.open intercepté : rien n'est envoyé). */
+async function m05Cart(view) {
+  if (!newYear.enabled) return;
+  const p = await open("/menu", { view, at: LUNCH });
+  const dish = published.find((x) => x.category_id === "starters" && !data.product_variants.some((v) => v.product_id === x.id));
+  const promo = published.find((x) => x.id === "formule-zen-box");
+  const box = (slug) => ({ id: `new-year-${slug}-box`, price: newYear.boxes.find((b) => b.slug === slug).priceDh });
+  const [zen, royal] = [box("zen"), box("royal")];
+  const btn = (id, label) => `${q(`#plat-${id}`)}.querySelector('button[aria-label^="${label}"]')`;
+  const bar = `(${byText("button", "Voir le panier")})?.parentElement.innerText.replace(/\\s+/g," ")??""`;
+  const amount = (n) => n.toFixed(2).replace(".", ",");
+  const has = (n, total) => p.until(`(()=>{const t=${bar};return t.includes("${n} ARTICLE")&&t.includes("${amount(total)} DH")})()`, 4000);
+  const visit = async (path) => { await p.goto(path); await p.ready(); };
+  await p.click(btn(dish.id, "Ajouter"));
+  await visit("/formules");
+  await p.click(btn(promo.id, "Ajouter"));
+  await visit("/new-year-box");
+  let total = dish.price + promo.price;
+  check(`m05 panier ${view} : plats de /menu et /formules retrouvés sur /new-year-box`, await has(2, total), await p.evaluate(bar));
+  for (let i = 0; i < 2; i += 1) await p.click(btn(zen.id, "Ajouter"));
+  await p.click(btn(royal.id, "Ajouter"));
+  total += 2 * zen.price + royal.price;
+  check(`m05 panier ${view} : box ajoutées, total exact`, await has(5, total), await p.evaluate(bar));
+  await p.click(btn(zen.id, "Retirer"));
+  total -= zen.price;
+  check(`m05 panier ${view} : « − » retire une unité`, await has(4, total), await p.evaluate(bar));
+  await p.click(btn(royal.id, "Retirer"));
+  total -= royal.price;
+  check(`m05 panier ${view} : box supprimée à zéro`, (await has(3, total)) && !(await p.evaluate(`!!${btn(royal.id, "Retirer")}`)), await p.evaluate(bar));
+  await p.click(btn(royal.id, "Ajouter"));
+  total += royal.price;
+  for (const path of ["/menu", "/formules", "/new-year-box"]) {
+    await visit(path);
+    check(`m05 panier ${view} : conservé sur ${path}`, await has(4, total), await p.evaluate(bar));
+  }
+  await p.click(byText("button", "Voir le panier"));
+  await sleep(400);
+  await p.shot(`m05-recap-${view}`);
+  await p.click(byText('[role="dialog"] button', "Continuer"));
+  await p.click(byText('[role="dialog"] label', "À emporter").replace("startsWith", "includes"));
+  await p.type("#checkout-fullName", "Client Test");
+  await p.type("#checkout-phone", "0600000000");
+  await p.click(byText('[role="dialog"] label', "Espèces").replace("startsWith", "includes"));
+  await p.click(byText('[role="dialog"] button', "Voir le récapitulatif"));
+  await p.until(`!!(${byText('[role="dialog"] button', "Confirmer sur WhatsApp")})`, 3000);
+  await p.click(byText('[role="dialog"] button', "Confirmer sur WhatsApp"));
+  const order = decodeURIComponent((await p.evaluate("window.__opened")) ?? "");
+  check(`m05 panier ${view} : message WhatsApp exact`,
+    order.startsWith("https://api.whatsapp.com/send?phone=212675565913&") &&
+    [`1× [Starters] ${dish.name} : ${amount(dish.price)} DH`, `1× [Box Promotion] Zen Box : ${amount(promo.price)} DH`, `1× [New Year Box] Zen Box : ${amount(zen.price)} DH`, `1× [New Year Box] Royal Box : ${amount(royal.price)} DH`, `Total : ${amount(total)} DH`].every((l) => order.includes(l)), order);
+  if (SHOTS) writeFileSync(join(SHOTS, `m05-whatsapp-${view}.txt`), order);
+
+  // Recherche depuis /menu : la box s'ouvre sur sa page.
+  await visit("/menu");
+  await p.click(label("Rechercher un plat ou une catégorie"));
+  await p.type('input[type="search"]', "royal box");
+  await p.click(q('[role="option"]'));
+  check(`m05 recherche ${view} : « royal box » mène à la carte`, await p.until(`location.pathname==="/new-year-box"&&(()=>{const r=document.querySelector("#plat-new-year-royal-box")?.getBoundingClientRect();return !!r&&r.top>=0&&r.top<innerHeight})()`));
+  check(`m05 panier ${view} : aucune erreur`, p.errors.length === 0, p.errors);
+  await p.close();
+}
+
 let failure = null;
 const groups = {
   routes, midi, links, position,
@@ -737,6 +862,9 @@ const groups = {
   "m04-banniere": m04Banner,
   "m04-panier-mobile": () => m04Cart("mobile"),
   "m04-panier-pc": () => m04Cart("pc"),
+  "m05-pages": m05Pages,
+  "m05-panier-mobile": () => m05Cart("mobile"),
+  "m05-panier-pc": () => m05Cart("pc"),
   "affichage-mobile": () => hydration("mobile"),
   "affichage-tablette": () => hydration("tablette"),
   "affichage-pc": () => hydration("pc"),

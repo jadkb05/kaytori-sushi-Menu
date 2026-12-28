@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { CartProvider } from "../src/cart/CartContext";
 import { rowsToMenu } from "../src/data/menuRows";
 import { getMenu, getStaticMenu, type MenuSnapshot } from "../src/data/menuSource";
+import { PRODUCTION_MENU } from "../src/data/productionMenu";
 import { categoryAnchorId, categoryDisplayTitle } from "../src/menu/menuDisplay";
 import { MenuProvider } from "../src/menu/MenuProvider";
 import { MenuPage } from "../src/pages/MenuPage";
@@ -104,7 +105,7 @@ describe("menu statique : titres affichés sur la page", () => {
 
 describe("menu de production : titres affichés", () => {
   it("noms en données inchangés (sans « pcs »), suffixes d'affichage appliqués", () => {
-    const menu = getMenu();
+    const menu = PRODUCTION_MENU;
     expect(menu.categories.some((c) => c.includes("pcs"))).toBe(false);
     for (const c of menu.categories) {
       if (EXPECTED[c]) expect(categoryDisplayTitle(c)).toBe(EXPECTED[c]);

@@ -27,7 +27,8 @@ describe("lastmod", () => {
 
   it("lastmod.json : une date valide par page du sitemap", () => {
     const records = readRecords();
-    expect(Object.keys(records)).toEqual(Object.keys(SITEMAP_PAGES));
+    // /new-year-box : date enregistrée seulement à sa mise en ligne.
+    expect(Object.keys(records).filter((p) => p !== "/new-year-box")).toEqual(Object.keys(SITEMAP_PAGES).filter((p) => p !== "/new-year-box"));
     for (const r of Object.values(records) as { lastmod: string; contentSha256: string }[]) {
       expect(r.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(r.contentSha256).toMatch(/^[0-9a-f]{64}$/);

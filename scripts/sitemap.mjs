@@ -11,12 +11,13 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { NEW_YEAR_BOX_ENABLED } from "./new-year-box.mjs";
 
 const SITE_URL = "https://www.kaytori.com";
 const ROOT = new URL("../", import.meta.url);
 export const LASTMOD_FILE = new URL("src/seo/lastmod.json", ROOT);
 /** Pages indexables, dans l'ordre du sitemap → fichier de dist/. */
-export const SITEMAP_PAGES = { "/": "index.html", "/menu": "menu/index.html", "/formules": "formules/index.html" };
+export const SITEMAP_PAGES = { "/": "index.html", "/menu": "menu/index.html", "/formules": "formules/index.html", ...(NEW_YEAR_BOX_ENABLED ? { "/new-year-box": "new-year-box/index.html" } : {}) };
 
 const withoutImages = (value) => {
   if (Array.isArray(value)) return value.map(withoutImages);

@@ -189,3 +189,28 @@ export function SeigaihaLines({ className = "", opacity = 0.16 }: { className?: 
     </svg>
   );
 }
+
+/** Particules dorées du Nouvel An (bannière et bouton d'accueil) : [gauche %, haut %, taille px, départ s, durée s]. Positions fixes, identiques au HTML prérendu. */
+const SPARKS = [
+  [6, 22, 3, 0, 6], [14, 68, 2, 2.4, 7], [23, 14, 2, 4.1, 6.5], [31, 80, 3, 1.2, 8], [39, 20, 2, 3.2, 7], [47, 88, 2, 5, 6],
+  [55, 12, 3, 0.8, 7.5], [63, 78, 2, 3.8, 6.5], [71, 24, 2, 1.9, 8], [79, 84, 3, 4.6, 7], [87, 16, 2, 2.9, 6], [94, 60, 3, 0.4, 7.5],
+] as const;
+
+/** Bannière seulement : étincelles en plus. */
+const MORE_SPARKS = [
+  [3, 48, 3, 1.5, 6], [10, 36, 2, 3.4, 7], [18, 50, 3, 0.6, 6.5], [27, 34, 2, 5.2, 7.5], [35, 58, 3, 2.2, 6], [43, 40, 2, 4.4, 7],
+  [51, 30, 3, 1, 6.5], [59, 54, 2, 3, 7.5], [67, 44, 3, 5.6, 6], [75, 56, 2, 0.2, 7], [83, 38, 3, 2.6, 6.5], [97, 32, 2, 4, 7],
+] as const;
+
+/** `lively` (bannière) : plus d'étincelles, plus grosses et plus rapides. Derrière le texte ; le parent doit être `relative isolate overflow-hidden`. */
+export function Sparks({ lively = false }: { lively?: boolean }) {
+  const [sparks, grow, speed] = lively ? [[...SPARKS, ...MORE_SPARKS], 1, 0.6] : [SPARKS, 0, 1];
+  return sparks.map(([left, top, size, delay, duration]) => (
+    <span
+      key={left}
+      aria-hidden
+      className="spark absolute -z-10"
+      style={{ left: `${left}%`, top: `${top}%`, width: size + grow, height: size + grow, animationDelay: `-${delay}s`, animationDuration: `${+(duration * speed).toFixed(2)}s` }}
+    />
+  ));
+}

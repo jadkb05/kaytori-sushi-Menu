@@ -5,11 +5,14 @@
     { "source": "/menu/", "destination": "/menu", "permanent": true },
     { "source": "/menu/index.html", "destination": "/menu", "permanent": true },
     { "source": "/formules/", "destination": "/formules", "permanent": true },
-    { "source": "/formules/index.html", "destination": "/formules", "permanent": true }
+    { "source": "/formules/index.html", "destination": "/formules", "permanent": true },
+    { "source": "/new-year-box/", "destination": "/new-year-box", "permanent": true },
+    { "source": "/new-year-box/index.html", "destination": "/new-year-box", "permanent": true }
   ],
   "rewrites": [
     { "source": "/menu", "destination": "/menu/index.html" },
-    { "source": "/formules", "destination": "/formules/index.html" }
+    { "source": "/formules", "destination": "/formules/index.html" },
+    { "source": "/new-year-box", "destination": "/new-year-box/index.html" }
   ],
   "headers": [
     { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
