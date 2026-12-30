@@ -17,6 +17,8 @@ Pages HTML (build multi-pages Vite) :
   les deux pages d'après l'identifiant de section des formules. Les anciens liens `/menu#menu-cat-formules-midi`,
   `/menu#promos`, `/menu#plat-<formule>`… sont renvoyés vers `/formules` par le navigateur (un fragment
   n'atteint jamais le serveur).
+- `/carte` (`carte/index.html` → `src/carte/`) : carte de visite digitale ouverte par les cartes NFC et le QR code.
+  Prérendue, sans React côté navigateur, `noindex`. Maintenance, déploiement et programmation NFC : `docs/carte-nfc.md`.
 - `404.html` : page statique servie par Vercel, avec le statut 404, pour toute URL inconnue.
 
 ## Prérendu
