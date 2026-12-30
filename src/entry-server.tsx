@@ -5,6 +5,7 @@
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { App } from "./App";
+import { CartePage } from "./carte/CartePage";
 import { menuForPage, type MenuPageId } from "./data/menuPages";
 import { getMenu } from "./data/menuSource";
 import { NEW_YEAR_BOX_ENABLED } from "./data/newYearBoxes";
@@ -67,5 +68,11 @@ export function renderPages(): PrerenderedPage[] {
           dishIds: dishIds("new-year-box"),
         }]
       : []),
+    {
+      file: "carte/index.html",
+      html: withoutPreloads(renderToString(<CartePage />)),
+      head: "",
+      dishIds: [],
+    },
   ];
 }

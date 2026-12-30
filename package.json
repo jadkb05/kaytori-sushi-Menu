@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:browser": "node scripts/test-browser.mjs",
     "seo:lastmod": "node scripts/sitemap.mjs",
+    "carte:assets": "vite-node scripts/generate-carte-assets.ts",
     "menu:reference": "vite-node scripts/export-menu-reference.ts",
     "menu:build-static": "python3 scripts/build-static-menu.py",
     "menu:parity": "vite-node scripts/production-parity.ts"
@@ -31,7 +32,10 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.0",
     "autoprefixer": "^10.4.20",
+    "esbuild": "0.21.5",
+    "jsqr": "1.4.0",
     "postcss": "^8.4.49",
+    "qrcode-generator": "2.0.4",
     "tailwindcss": "^3.4.16",
     "typescript": "~5.6.0",
     "vite": "^5.4.0",
