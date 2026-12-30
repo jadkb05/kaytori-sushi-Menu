@@ -180,6 +180,7 @@ async function routes() {
     ["/index.html", 308, "/"], ["/menu/", 308, "/menu"], ["/menu/index.html", 308, "/menu"],
     ["/formules/", 308, "/formules"], ["/formules/index.html", 308, "/formules"], ["/formules/inconnue", 404],
     ...(newYear.enabled ? [["/new-year-box", 200], ["/new-year-box/", 308, "/new-year-box"], ["/new-year-box/index.html", 308, "/new-year-box"]] : [["/new-year-box", 404]]),
+    ["/carte", 200], ["/carte/", 308, "/carte"], ["/carte/index.html", 308, "/carte"], ["/carte/inconnue", 404],
     ["/kitte/", 404], ["/inconnue", 404], ["/menu/inconnue", 404], ["/admin", 404],
   ];
   for (const [path, status, location] of expected) {
@@ -868,6 +869,117 @@ async function m05Cart(view) {
 }
 
 let failure = null;
+/* ---------- /carte : carte de visite NFC ---------- */
+const CARTE = "https://www.kaytori.com/carte";
+const CARTE_WIDTHS = [[320, 640], [360, 740], [375, 667], [390, 844], [393, 852], [414, 896], [430, 932], [844, 390], [768, 1024], [1024, 768], [1440, 900]];
+/** Boutons et liens visibles : cible tactile, chevauchement, texte coupé. */
+const CARTE_LAYOUT = `(()=>{const out=[];const els=[...document.querySelectorAll("main a, main button, main summary")].filter(e=>e.checkVisibility());const rs=els.map(e=>e.getBoundingClientRect());
+els.forEach((e,i)=>{const r=rs[i],n=e.textContent.trim().slice(0,20);if(!e.closest("address")&&(r.width<44||r.height<44))out.push("petit "+n);if(r.left<0||r.right>innerWidth)out.push("hors écran "+n);if(e.scrollWidth>e.clientWidth+1&&e.clientWidth)out.push("coupé "+n);
+rs.forEach((o,j)=>{if(j>i&&r.left<o.right-1&&o.left<r.right-1&&r.top<o.bottom-1&&o.top<r.bottom-1)out.push("chevauche "+n+"/"+els[j].textContent.trim().slice(0,20))})});
+if(document.documentElement.scrollWidth>innerWidth)out.push("débordement");return out})()`;
+
+async function carteLayout() {
+  // Mouvement réduit : mesures stables (le reflet doré, en passant, élargit le bouton).
+  for (const [w, h] of CARTE_WIDTHS) {
+    const p = await open("/carte", { view: [w, h, 1, w < 700], at: LUNCH, reducedMotion: true });
+    const closed = await p.evaluate(CARTE_LAYOUT);
+    await p.click(q("summary"));
+    await sleep(500);
+    const issues = [...closed, ...(await p.evaluate(CARTE_LAYOUT))];
+    check(`carte ${w}×${h} : aucun débordement, chevauchement, texte coupé ni cible < 44 px`, issues.length === 0, issues);
+    check(`carte ${w}×${h} : aucune erreur, décalage < 0,1`, p.errors.length === 0 && (await p.evaluate("window.__cls")) < 0.1, p.errors);
+    await p.close();
+  }
+}
+
+async function carteActions() {
+  const jsqr = readFileSync(new URL("../node_modules/jsqr/dist/jsQR.js", import.meta.url), "utf8");
+  // Sans JavaScript : liens, horaires dépliables, pas de bouton inactif.
+  const off = await open("/carte", { js: false });
+  const { root } = await off.s("DOM.getDocument", { depth: -1 });
+  const visible = async (sel) => {
+    const { nodeId } = await off.s("DOM.querySelector", { nodeId: root.nodeId, selector: sel });
+    return off.s("DOM.getBoxModel", { nodeId }).then(() => true, () => false);
+  };
+  check("carte sans JavaScript : commande et horaires présents, partage et QR masqués", (await visible(".nfc-order")) && (await visible("summary")) && !(await visible("[data-share]")) && !(await visible("[data-qr]")));
+  await off.close();
+
+  // Statut aux heures limites, aussi sur un téléphone réglé ailleurs.
+  for (const [at, text] of [["2026-12-28T11:59:30Z", "Fermé, ouvre à 12h"], ["2026-12-28T12:00:01Z", "Ouvert jusqu’à 23h"], ["2026-12-28T23:00:01Z", "Fermé, ouvre demain à 12h"], ["2027-01-02T23:59:30Z", "Ouvert jusqu’à minuit"], ["2027-01-03T00:00:01Z", "Fermé, ouvre à 12h"]]) {
+    const p = await open("/carte", { at });
+    await p.s("Emulation.setTimezoneOverride", { timezoneId: "Asia/Tokyo" });
+    await p.goto("/carte");
+    const got = await p.evaluate(`${q("[data-status-text]")}.textContent`);
+    check(`carte ${at} : « ${text} »`, got === text, got);
+    await p.close();
+  }
+
+  const p = await open("/carte", { at: LUNCH, init: `window.__copied=[];Object.defineProperty(navigator,"clipboard",{value:{writeText:async t=>{window.__copied.push(t)}}});Object.defineProperty(navigator,"share",{value:undefined,configurable:true,writable:true});` });
+  // Ligne du jour et horaires dépliés puis repliés.
+  await p.click(q("summary"));
+  await sleep(400);
+  check("carte : horaires dépliés, jour en cours signalé", await p.evaluate(`${q("details")}.open&&${q("dl")}.getBoundingClientRect().height>60&&document.querySelectorAll("[data-today]").length===1`));
+  await p.click(q("summary"));
+  await sleep(400);
+  check("carte : horaires repliés", !(await p.evaluate(`${q("details")}.open`)));
+  // Partage indisponible : fenêtre avec QR code et copie.
+  await p.click(q("[data-share]"));
+  await sleep(500);
+  check("carte sans navigator.share : la fenêtre QR s'ouvre, focus à l'intérieur", await p.evaluate(`${q("dialog")}.open&&${q("dialog")}.contains(document.activeElement)`));
+  await p.click(q("[data-copy]"));
+  check("carte : adresse définitive copiée, retour visuel et vocal", await p.evaluate(`window.__copied.join()===${JSON.stringify(CARTE)}&&${q("[data-copy-label]")}.textContent==="Lien copié"&&${q("[data-copy-status]")}.textContent==="Lien copié"`));
+  const { data: shot } = await p.s("Page.captureScreenshot", { format: "png" });
+  await p.evaluate(jsqr.replace(/^/, "var module,exports,define;"));
+  const decode = (src, size) => p.evaluate(`(async()=>{const i=new Image();i.src=${JSON.stringify(src)};await i.decode();const w=${size ?? "i.naturalWidth"},h=Math.round(w*i.naturalHeight/i.naturalWidth),c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(i,0,0,w,h);return (window.jsQR(x.getImageData(0,0,w,h).data,w,h)||{}).data})()`);
+  for (const [name, got] of [["à l'écran", await decode(`data:image/png;base64,${shot}`)], ["PNG", await decode("/carte/kaytori-qr.png", 1025)], ["SVG", await decode("/carte/kaytori-qr.svg", 820)], ["SVG en petit (180 px)", await decode("/carte/kaytori-qr.svg", 180)]]) check(`carte : QR code ${name} décodé`, got === CARTE, got);
+  await p.shot("carte-qr");
+  await p.s("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(500);
+  check("carte : Échap ferme la fenêtre, le focus revient au bouton", await p.evaluate(`!${q("dialog")}.open&&document.activeElement===${q("[data-share]")}`));
+  // Partage natif : adresse définitive ; annulation silencieuse ; échec → fenêtre.
+  await p.evaluate(`navigator.share=async d=>{window.__shared=d}`);
+  await p.click(q("[data-share]"));
+  check("carte : partage natif de l'adresse définitive", (await p.evaluate(`window.__shared.url`)) === CARTE && !(await p.evaluate(`${q("dialog")}.open`)));
+  await p.evaluate(`navigator.share=async()=>{throw new DOMException("","AbortError")}`);
+  await p.click(q("[data-share]"));
+  check("carte : partage annulé, rien ne s'ouvre", !(await p.evaluate(`${q("dialog")}.open`)));
+  await p.evaluate(`navigator.share=async()=>{throw new DOMException("","NotAllowedError")}`);
+  await p.click(q("[data-share]"));
+  check("carte : partage refusé, la fenêtre QR s'ouvre", await p.evaluate(`${q("dialog")}.open`));
+  // Fiche contact.
+  const vcf = await raw("/carte/kaytori-sushi.vcf");
+  check("carte : fiche contact servie en text/vcard UTF-8", vcf.status === 200 && vcf.headers.get("content-type") === "text/vcard; charset=utf-8" && (await vcf.text()).includes("FN:Kaytôri Sushi"), vcf.headers.get("content-type"));
+  check("carte : aucune requête vers un autre site", p.requests.every((u) => u.startsWith(server.url) || u.startsWith("data:")), p.requests);
+  check("carte : aucune erreur JavaScript", p.errors.length === 0, p.errors);
+  await p.close();
+
+  // Navigation réelle vers le menu et les formules, puis actualisation.
+  for (const [sel, path] of [[".nfc-order", "/menu"], [".nfc-offers", "/formules"]]) {
+    const n = await open("/carte");
+    await n.s("Page.reload");
+    await sleep(900);
+    await n.click(q(sel));
+    check(`carte → ${path}`, await n.until(`location.pathname===${JSON.stringify(path)}&&${VISIBLE_DISHES}>0`));
+    await n.close();
+  }
+}
+
+async function carteMotion() {
+  const p = await open("/carte");
+  const entry = await p.evaluate(`Math.max(...[...document.querySelectorAll(".nfc-rise")].map(e=>{const s=getComputedStyle(e);return s.animationName==="none"?0:(parseFloat(s.animationDelay)+parseFloat(s.animationDuration))*1000}))`);
+  check("carte : entrée terminée en moins de 800 ms", entry > 0 && entry < 800, entry);
+  check("carte : aucune animation permanente", await p.evaluate(`[...document.querySelectorAll("*")].every(e=>["","::after","::before"].every(x=>getComputedStyle(e,x||null).animationIterationCount!=="infinite"))`));
+  await sleep(1800);
+  check("carte : plus aucune animation en cours après l'entrée", (await p.evaluate(`document.getAnimations().filter(a=>a.playState==="running").length`)) === 0);
+  await p.close();
+  const calm = await open("/carte", { reducedMotion: true });
+  check("carte, mouvement réduit : aucune animation", (await calm.evaluate("document.getAnimations().length")) === 0);
+  await calm.click(q("[data-qr]"));
+  await calm.click(q("[data-close]"));
+  check("carte, mouvement réduit : la fenêtre s'ouvre et se ferme", !(await calm.evaluate(`${q("dialog")}.open`)));
+  await calm.close();
+}
+
 const groups = {
   routes, midi, links, position,
   "js-lent": slowJs,
@@ -879,6 +991,9 @@ const groups = {
   "m05-pages": m05Pages,
   "m05-panier-mobile": () => m05Cart("mobile"),
   "m05-panier-pc": () => m05Cart("pc"),
+  "carte-ecrans": carteLayout,
+  "carte-actions": carteActions,
+  "carte-animations": carteMotion,
   "affichage-mobile": () => hydration("mobile"),
   "affichage-tablette": () => hydration("tablette"),
   "affichage-pc": () => hydration("pc"),

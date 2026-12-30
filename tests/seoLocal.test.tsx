@@ -191,6 +191,7 @@ describe("SEO-03 : vercel.json", () => {
       { source: "/menu", destination: "/menu/index.html" },
       { source: "/formules", destination: "/formules/index.html" },
       { source: "/new-year-box", destination: "/new-year-box/index.html" },
+      { source: "/carte", destination: "/carte/index.html" },
     ]);
     expect(config.rewrites.some((r) => r.source === "/")).toBe(false);
   });
@@ -204,6 +205,8 @@ describe("SEO-03 : vercel.json", () => {
       { source: "/formules/index.html", destination: "/formules", permanent: true },
       { source: "/new-year-box/", destination: "/new-year-box", permanent: true },
       { source: "/new-year-box/index.html", destination: "/new-year-box", permanent: true },
+      { source: "/carte/", destination: "/carte", permanent: true },
+      { source: "/carte/index.html", destination: "/carte", permanent: true },
     ]);
   });
 

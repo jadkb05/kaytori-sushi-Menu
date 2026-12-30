@@ -8,7 +8,7 @@ const css = read("src/fonts/fonts.css");
 
 describe("polices", () => {
   it("aucune page n'appelle Google Fonts ; fichiers présents", () => {
-    for (const p of ["index.html", "menu/index.html", "formules/index.html", "new-year-box/index.html", "404.html"]) {
+    for (const p of ["index.html", "menu/index.html", "formules/index.html", "new-year-box/index.html", "carte/index.html", "404.html"]) {
       const html = read(p);
       expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
       const fonts = [...html.matchAll(/as="font"[^>]*href="([^"]*)" crossorigin/g)].map((m) => m[1]);
