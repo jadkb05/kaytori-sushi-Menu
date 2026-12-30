@@ -61,8 +61,8 @@ const send = (method, params = {}, sessionId) =>
 
 const VIEWPORTS = { mobile: [390, 844, 3, true], tablette: [768, 1024, 2, true], pc: [1280, 900, 1, false] };
 
-/** Contexte isolé (stockage vide). `view` : nom ou [largeur, hauteur, densité, mobile] ; `at` : instant simulé ; `js: false` : JavaScript coupé. */
-async function open(path, { view = "mobile", at, js = true, reducedMotion = false, init = "", holdJs = false, slow = false } = {}) {
+/** Contexte isolé (stockage vide). `view` : nom ou [largeur, hauteur, densité, mobile] ; `at` : instant simulé ; `js: false` : JavaScript coupé ; `intro` : jouer l'ouverture de /carte, sinon déjà vue. */
+async function open(path, { view = "mobile", at, js = true, reducedMotion = false, init = "", holdJs = false, slow = false, intro = false } = {}) {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -95,7 +95,7 @@ async function open(path, { view = "mobile", at, js = true, reducedMotion = fals
     : "";
   // Décalages de mise en page cumulés, et commande WhatsApp interceptée (rien n'est ouvert ni envoyé).
   await s("Page.addScriptToEvaluateOnNewDocument", {
-    source: `${clock}window.__cls=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:"layout-shift",buffered:true})}catch{}window.open=(u)=>{window.__opened=u;return {}};${init}`,
+    source: `${clock}window.__cls=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:"layout-shift",buffered:true})}catch{}window.open=(u)=>{window.__opened=u;return {}};${intro ? "" : `try{sessionStorage.setItem("kaytori-ouverture","1")}catch{}`};${init}`,
   });
   const evaluate = async (expression) => {
     const r = await s("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
@@ -980,6 +980,77 @@ async function carteMotion() {
   await calm.close();
 }
 
+/* ---------- /carte : ouverture signature ---------- */
+async function carteIntro() {
+  const LOGO = `(()=>{const r=document.querySelector(".nfc-logo img").getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`;
+  const near = (a, b, max = 0.6) => a.every((v, i) => Math.abs(v - b[i]) <= max);
+  const root = "document.documentElement.classList";
+  const done = `${root}.contains("nfc-intro-done")&&!${root}.contains("nfc-intro")`;
+  const REST = `${q(".nfc-order")}.scrollIntoView({block:"center",behavior:"instant"}),getComputedStyle(${q(".nfc-stage")}).display==="none"&&document.elementFromPoint(innerWidth/2,${q(".nfc-order")}.getBoundingClientRect().y+30).closest("a").matches(".nfc-order")`;
+  for (const view of [[320, 568, 2, true], [390, 844, 3, true], [430, 932, 3, true], [844, 390, 2, true], [1440, 900, 1, false]]) {
+    const size = `${view[0]}×${view[1]}`;
+    const p = await open("/carte", { view, intro: true });
+    check(`ouverture ${size} : jouée, un seul logo dans la page`, (await p.evaluate(`${root}.contains("nfc-intro-go")`)) && (await p.evaluate(`document.querySelectorAll('img[src*="kaytori-logo"]').length`)) === 1);
+    // Séquence figée : centre de l'écran, puis place exacte dans l'en-tête.
+    const at = async (t) => (await p.evaluate(`document.getAnimations().forEach(a=>{a.pause();a.currentTime=${t}})`), p.evaluate(LOGO));
+    const [centre, middle, landed] = [await at(1150), await at(1500), await at(1800)];
+    const w = await p.evaluate("document.documentElement.clientWidth");
+    check(`ouverture ${size} : logo de 120 px au centre`, near([centre[0] + centre[2] / 2, centre[2]], [w / 2, 120], 1), centre);
+    check(`ouverture ${size} : logo en voyage`, middle[2] < 119 && middle[2] > 48.5, middle);
+    const finished = await p.until(done);
+    const home = await p.evaluate(LOGO);
+    check(`ouverture ${size} : arrivée sans saut, à moins de 0,6 px`, finished && near(landed, home), { landed, home });
+    check(`ouverture ${size} : page entièrement rendue au client`, await p.evaluate(REST));
+    check(`ouverture ${size} : aucune erreur, décalage < 0,1`, p.errors.length === 0 && (await p.evaluate("window.__cls")) < 0.1, p.errors);
+    await p.close();
+  }
+
+  // Une fois par session : actualisation, menu puis retour.
+  const p = await open("/carte", { intro: true });
+  await p.until(done);
+  check("ouverture : couleur de la barre du navigateur rendue", (await p.evaluate(`${q('meta[name="theme-color"]')}.content`)) === "#FCF9F2");
+  const seen = `[...${root}].some(c=>c==="nfc-intro"||c==="nfc-intro-go")`;
+  await p.s("Page.reload");
+  await sleep(500);
+  check("ouverture : pas rejouée à l'actualisation", !(await p.evaluate(seen)) && (await p.evaluate(REST)));
+  await p.click(q(".nfc-order"));
+  await p.until(`location.pathname==="/menu"`);
+  await p.evaluate("history.back()");
+  await p.until(`location.pathname==="/carte"&&!!${q(".nfc-order")}`);
+  check("ouverture : pas rejouée au retour du menu", !(await p.evaluate(seen)) && (await p.evaluate(REST)));
+  await p.close();
+
+  // Impatience : un toucher passe à la transition, sans activer le bouton caché dessous.
+  const skip = await open("/carte", { intro: true, init: `window.__t={};new MutationObserver(()=>{const c=${root};if(c.contains("nfc-intro-go")&&!__t.go){__t.go=performance.now();setTimeout(()=>{const s=document.querySelector(".nfc-stage");s.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));__t.skip=performance.now()},100)}if(c.contains("nfc-intro-done")&&!__t.done)__t.done=performance.now()}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]})` });
+  await skip.until("window.__t.done");
+  const t = await skip.evaluate("window.__t");
+  check("ouverture : un toucher l'abrège (moins de 1,1 s ensuite)", t.done - t.skip < 1100 && t.done - t.go < 1500, t);
+  check("ouverture abrégée : page rendue, toujours sur /carte", (await skip.evaluate(REST)) && (await skip.evaluate("location.pathname")) === "/carte");
+  await skip.close();
+
+  // Cas défavorables : la page reste toujours accessible.
+  for (const [name, options, played] of [
+    ["mouvement réduit", { reducedMotion: true }, false],
+    ["stockage interdit", { init: `Object.defineProperty(window,"sessionStorage",{get(){throw new Error("bloqué")}});` }, false],
+    ["logo jamais décodé", { init: `HTMLImageElement.prototype.decode=()=>new Promise(()=>{});` }, true],
+    ["mesure impossible", { init: `Element.prototype.getBoundingClientRect=()=>{throw new Error("panne")};` }, null],
+  ]) {
+    const c = await open("/carte", { intro: true, ...options });
+    if (played !== null) check(`ouverture, ${name} : ${played ? "jouée quand même" : "page affichée directement"}`, (await c.evaluate(seen)) === played);
+    const free = await c.until(`getComputedStyle(${q(".nfc-stage")}).display==="none"&&getComputedStyle(${q(".nfc-order")}).visibility==="visible"`, 5000);
+    check(`ouverture, ${name} : contenu accessible`, free);
+    await c.close();
+  }
+  const off = await open("/carte", { intro: true, js: false });
+  const { root: doc } = await off.s("DOM.getDocument", { depth: -1 });
+  const shown = async (selector) => {
+    const { nodeId } = await off.s("DOM.querySelector", { nodeId: doc.nodeId, selector });
+    return off.s("DOM.getBoxModel", { nodeId }).then(() => true, () => false);
+  };
+  check("ouverture sans JavaScript : jamais affichée, page directement utilisable", !(await shown(".nfc-stage")) && (await shown(".nfc-order")));
+  await off.close();
+}
+
 const groups = {
   routes, midi, links, position,
   "js-lent": slowJs,
@@ -994,6 +1065,7 @@ const groups = {
   "carte-ecrans": carteLayout,
   "carte-actions": carteActions,
   "carte-animations": carteMotion,
+  "carte-ouverture": carteIntro,
   "affichage-mobile": () => hydration("mobile"),
   "affichage-tablette": () => hydration("tablette"),
   "affichage-pc": () => hydration("pc"),

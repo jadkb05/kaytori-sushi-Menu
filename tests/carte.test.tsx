@@ -4,6 +4,7 @@ import jsQR from "jsqr";
 import { describe, expect, it } from "vitest";
 import { CARTE_URL, PHOTOS, REVIEW_URL, schedule } from "../src/carte/carteContent";
 import { CASABLANCA_UTC_OFFSET, TIME_ZONE, buildSchedule, parseDays, parseRange, parseWeek, statusAt, type ExceptionalHours } from "../src/carte/hours";
+import { INTRO_HEAD_SCRIPT, INTRO_START_SCRIPT } from "../src/carte/intro";
 import { qrSvg } from "../src/carte/qr";
 import { buildVcard } from "../src/carte/vcard";
 import { EXCEPTIONAL_HOURS } from "../src/config/exceptionalHours";
@@ -177,6 +178,28 @@ describe("page prérendue", () => {
   it("images : fichiers présents, dimensions déclarées", () => {
     for (const p of Object.values(PHOTOS)) for (const c of p.srcSet.split(", ")) expect(existsSync(file(`public${c.split(" ")[0]}`)), c).toBe(true);
     for (const [img] of html.matchAll(/<img\b[^>]*>/g)) expect(img).toMatch(/width="\d+" height="\d+"/);
+  });
+});
+
+describe("ouverture signature", () => {
+  const css = read("src/carte/intro.css");
+
+  it("scène en premier dans la page, décorative ; mesure lancée après le contenu", () => {
+    expect(html.startsWith('<div class="nfc-lisere" aria-hidden="true"></div><div class="nfc-stage" aria-hidden="true">')).toBe(true);
+    expect(html.indexOf(INTRO_START_SCRIPT)).toBeGreaterThan(html.indexOf("</main>"));
+    expect(renderPages().find((p) => p.file === "carte/index.html")!.head).toBe(`<script>${INTRO_HEAD_SCRIPT}</script>`);
+  });
+
+  it("un seul logo, l'officiel ; masquée par défaut ; aucune boucle, vidéo ni son", () => {
+    expect(html.split(SITE.logoUrl)).toHaveLength(2);
+    expect(css).toContain(".nfc-stage, .nfc-lisere, .nfc-enso { display: none; }");
+    expect(css).not.toMatch(/infinite/);
+    expect(html).not.toMatch(/<(video|audio)\b/);
+  });
+
+  it("scripts valides et réservés à /carte", () => {
+    for (const s of [INTRO_HEAD_SCRIPT, INTRO_START_SCRIPT]) expect(() => new Function(s)).not.toThrow();
+    for (const p of renderPages().filter((p) => p.file !== "carte/index.html")) expect(p.html + p.head).not.toContain("nfc-");
   });
 });
 
