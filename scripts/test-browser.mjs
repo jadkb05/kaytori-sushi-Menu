@@ -61,7 +61,7 @@ const send = (method, params = {}, sessionId) =>
 
 const VIEWPORTS = { mobile: [390, 844, 3, true], tablette: [768, 1024, 2, true], pc: [1280, 900, 1, false] };
 
-/** Contexte isolé (stockage vide). `view` : nom ou [largeur, hauteur, densité, mobile] ; `at` : instant simulé ; `js: false` : JavaScript coupé ; `intro` : jouer l'ouverture de /carte, sinon déjà vue. */
+/** Contexte isolé (stockage vide). `view` : nom ou [largeur, hauteur, densité, mobile] ; `at` : instant simulé ; `js: false` : JavaScript coupé ; `intro` : jouer l'ouverture de /carte, sinon carte affichée directement (comme un onglet rechargé par Chrome). */
 async function open(path, { view = "mobile", at, js = true, reducedMotion = false, init = "", holdJs = false, slow = false, intro = false } = {}) {
   const { browserContextId } = await send("Target.createBrowserContext");
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
@@ -95,7 +95,7 @@ async function open(path, { view = "mobile", at, js = true, reducedMotion = fals
     : "";
   // Décalages de mise en page cumulés, et commande WhatsApp interceptée (rien n'est ouvert ni envoyé).
   await s("Page.addScriptToEvaluateOnNewDocument", {
-    source: `${clock}window.__cls=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:"layout-shift",buffered:true})}catch{}window.open=(u)=>{window.__opened=u;return {}};${intro ? "" : `try{sessionStorage.setItem("kaytori-ouverture","1")}catch{}`};${init}`,
+    source: `${clock}window.__cls=0;try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:"layout-shift",buffered:true})}catch{}window.open=(u)=>{window.__opened=u;return {}};${intro ? "" : `Object.defineProperty(document,"wasDiscarded",{value:true});`};${init}`,
   });
   const evaluate = async (expression) => {
     const r = await s("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
@@ -965,7 +965,8 @@ async function carteActions() {
 }
 
 async function carteMotion() {
-  const p = await open("/carte");
+  // Entrée de secours, quand l'ouverture n'a pas pu être décidée.
+  const p = await open("/carte", { intro: true, init: `performance.getEntriesByType=()=>{throw new Error("panne")};` });
   const entry = await p.evaluate(`Math.max(...[...document.querySelectorAll(".nfc-rise")].map(e=>{const s=getComputedStyle(e);return s.animationName==="none"?0:(parseFloat(s.animationDelay)+parseFloat(s.animationDuration))*1000}))`);
   check("carte : entrée terminée en moins de 800 ms", entry > 0 && entry < 800, entry);
   check("carte : aucune animation permanente", await p.evaluate(`[...document.querySelectorAll("*")].every(e=>["","::after","::before"].every(x=>getComputedStyle(e,x||null).animationIterationCount!=="infinite"))`));
@@ -1009,20 +1010,11 @@ async function carteIntro() {
     await p.close();
   }
 
-  // Une fois par session : actualisation, menu puis retour.
   const p = await open("/carte", { intro: true });
   await p.until(done);
   check("ouverture : couleur de la barre du navigateur rendue", (await p.evaluate(`${q('meta[name="theme-color"]')}.content`)) === "#FCF9F2");
-  const seen = `[...${root}].some(c=>c==="nfc-intro"||c==="nfc-intro-go")`;
-  await p.s("Page.reload");
-  await sleep(500);
-  check("ouverture : pas rejouée à l'actualisation", !(await p.evaluate(seen)) && (await p.evaluate(REST)));
-  await p.click(q(".nfc-order"));
-  await p.until(`location.pathname==="/menu"`);
-  await p.evaluate("history.back()");
-  await p.until(`location.pathname==="/carte"&&!!${q(".nfc-order")}`);
-  check("ouverture : pas rejouée au retour du menu", !(await p.evaluate(seen)) && (await p.evaluate(REST)));
   await p.close();
+  const seen = `[...${root}].some(c=>c==="nfc-intro"||c==="nfc-intro-go")`;
 
   // Impatience : un toucher passe à la transition, sans activer le bouton caché dessous.
   const skip = await open("/carte", { intro: true, init: `window.__t={};new MutationObserver(()=>{const c=${root};if(c.contains("nfc-intro-go")&&!__t.go){__t.go=performance.now();setTimeout(()=>{const s=document.querySelector(".nfc-stage");s.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));__t.skip=performance.now()},100)}if(c.contains("nfc-intro-done")&&!__t.done)__t.done=performance.now()}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]})` });
@@ -1035,7 +1027,7 @@ async function carteIntro() {
   // Cas défavorables : la page reste toujours accessible.
   for (const [name, options, played] of [
     ["mouvement réduit", { reducedMotion: true }, false],
-    ["stockage interdit", { init: `Object.defineProperty(window,"sessionStorage",{get(){throw new Error("bloqué")}});` }, false],
+    ["type de navigation inconnu", { init: `performance.getEntriesByType=()=>[];` }, true],
     ["logo jamais décodé", { init: `HTMLImageElement.prototype.decode=()=>new Promise(()=>{});` }, true],
     ["mesure impossible", { init: `Element.prototype.getBoundingClientRect=()=>{throw new Error("panne")};` }, null],
   ]) {
@@ -1055,6 +1047,102 @@ async function carteIntro() {
   await off.close();
 }
 
+/* ---------- /carte : quand jouer l'ouverture ; Retour et Avancer ---------- */
+async function carteBack() {
+  // Journal de chaque chargement : ouverture jouée ou non ; `persisted` : page ressortie du BFCache.
+  const init = `window.__log={played:false,persisted:0};new MutationObserver(()=>{if(document.documentElement.classList.contains("nfc-intro-go"))__log.played=true}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]});addEventListener("pageshow",e=>{if(e.persisted)__log.persisted++});`;
+  const at = (path) => `location.pathname===${JSON.stringify(path)}&&document.readyState==="complete"`;
+  const ended = `document.documentElement.classList.contains("nfc-intro-done")`;
+  const moving = `document.getAnimations().some(a=>a.playState==="running")`;
+  const shown = `getComputedStyle(${q(".nfc-stage")}).display==="none"&&${q(".nfc-logo img")}.getBoundingClientRect().width===48&&getComputedStyle(${q(".nfc-order")}).visibility==="visible"&&!/nfc-intro( |$)|nfc-intro-go/.test(document.documentElement.className)`;
+  for (const bfcache of [true, false]) {
+    const mode = bfcache ? "BFCache" : "sans BFCache";
+    // Un verrou Web Locks détenu par la page suffit à l'écarter du BFCache.
+    const p = await open("/carte", { intro: true, init: bfcache ? init : `${init}navigator.locks.request("sans-bfcache",()=>new Promise(()=>{}));` });
+    const go = async (delta, path) => {
+      const { currentIndex, entries } = await p.s("Page.getNavigationHistory");
+      await p.evaluate(`setTimeout(()=>{history.go(${delta})})`);
+      const ok = await p.until(at(path));
+      await sleep(350);
+      return ok && new URL(entries[currentIndex + delta].url).pathname === path;
+    };
+    check(`${mode} : première ouverture jouée`, (await p.until(ended)) && (await p.evaluate("__log.played")));
+    for (const n of [1, 2, 3]) {
+      await p.s("Page.reload");
+      await sleep(300);
+      check(`${mode} : actualisation ${n}, ouverture rejouée`, (await p.until(ended)) && (await p.evaluate("__log.played")));
+    }
+    const length = await p.evaluate("history.length");
+    await p.evaluate("__log.played=false"); // Avec BFCache, le même journal ressort au retour.
+    for (const [sel, path] of [[".nfc-order", "/menu"], [".nfc-offers", "/formules"]]) {
+      await p.click(q(sel));
+      check(`${mode} : carte → ${path}, une seule entrée d'historique`, (await p.until(at(path))) && (await p.evaluate("history.length")) === length + 1);
+      await sleep(400);
+      for (const round of [1, 2, 3]) {
+        check(`${mode} : ${path}, Retour ${round} → carte`, await go(-1, "/carte"));
+        check(`${mode} : ${path}, Retour ${round}, carte affichée directement`, await p.evaluate(`(${shown})&&!__log.played&&(__log.persisted>0)===${bfcache}`));
+        check(`${mode} : ${path}, Avancer ${round}`, await go(1, path));
+      }
+      await go(-1, "/carte");
+      await sleep(600);
+      check(`${mode} : ${path}, aucune redirection ensuite, historique inchangé`, (await p.evaluate(at("/carte"))) && (await p.evaluate("history.length")) === length + 1);
+    }
+    await p.s("Page.reload");
+    await sleep(300);
+    check(`${mode} : actualisation après un retour, ouverture rejouée`, (await p.until(ended)) && (await p.evaluate("__log.played")));
+    check(`${mode} : aucune erreur`, p.errors.length === 0, p.errors);
+    await p.close();
+  }
+
+  // Départ pendant la fin de l'ouverture : au retour, la carte est finie, pas figée en cours de route.
+  const early = await open("/carte", { intro: true, init });
+  await early.until(ended);
+  await early.s("Page.reload");
+  await early.until("window.__log?.played");
+  await early.evaluate(`setTimeout(()=>${q(".nfc-order")}.click())`);
+  await early.until(at("/menu"));
+  await sleep(300);
+  await early.evaluate("setTimeout(()=>history.back())");
+  check("départ pendant l'ouverture : au retour, carte complète et immobile", (await early.until(at("/carte"))) && (await sleep(200), await early.evaluate(shown)));
+  await sleep(2500);
+  check("départ pendant l'ouverture : rien ne repart ensuite", (await early.evaluate(shown)) && !(await early.evaluate(moving)));
+  await early.close();
+
+  // Nouvel onglet : jouée ; ouvert en arrière-plan : attend d'être regardé.
+  const tab = await open("/carte", { intro: true, init });
+  check("nouvel onglet : ouverture jouée", (await tab.until(ended)) && (await tab.evaluate("__log.played")));
+  await tab.close();
+  const hidden = await open("/carte", { intro: true, init: `${init}let h=true;Object.defineProperty(document,"hidden",{get:()=>h});window.__show=()=>{h=false;document.dispatchEvent(new Event("visibilitychange"))};` });
+  await sleep(700);
+  check("onglet en arrière-plan : l'ouverture attend", !(await hidden.evaluate("__log.played")));
+  await hidden.evaluate("__show()");
+  check("onglet en arrière-plan : jouée dès qu'il est regardé", (await hidden.until(ended)) && (await hidden.evaluate("__log.played")));
+  await hidden.close();
+  const calm = await open("/carte", { intro: true, reducedMotion: true, init });
+  await calm.s("Page.reload");
+  await sleep(500);
+  check("mouvement réduit : jamais jouée, même à l'actualisation", !(await calm.evaluate("__log.played")) && (await calm.evaluate(shown)));
+  await calm.close();
+
+  // Panier : rempli au menu, conservé après Retour puis Avancer.
+  const cart = await open("/carte", { at: LUNCH });
+  await cart.click(q(".nfc-order"));
+  await cart.until(`${at("/menu")}&&${VISIBLE_DISHES}>0`);
+  await sleep(800);
+  const saved = `JSON.stringify(Object.entries(localStorage).concat(Object.entries(sessionStorage)).filter(([k])=>/cart|panier/i.test(k)))`;
+  await cart.click(`[...document.querySelectorAll("button")].find(b=>/^Ajouter/.test(b.getAttribute("aria-label")||b.textContent.trim())&&b.getBoundingClientRect().width>0)`);
+  await sleep(500);
+  const before = await cart.evaluate(saved);
+  await cart.evaluate("setTimeout(()=>history.back())");
+  await cart.until(at("/carte"));
+  await sleep(300);
+  await cart.evaluate("setTimeout(()=>history.forward())");
+  await cart.until(at("/menu"));
+  await sleep(500);
+  check("panier : conservé après Retour puis Avancer", before.length > 10 && (await cart.evaluate(saved)) === before, before);
+  await cart.close();
+}
+
 const groups = {
   routes, midi, links, position,
   "js-lent": slowJs,
@@ -1070,6 +1158,7 @@ const groups = {
   "carte-actions": carteActions,
   "carte-animations": carteMotion,
   "carte-ouverture": carteIntro,
+  "carte-retour": carteBack,
   "affichage-mobile": () => hydration("mobile"),
   "affichage-tablette": () => hydration("tablette"),
   "affichage-pc": () => hydration("pc"),

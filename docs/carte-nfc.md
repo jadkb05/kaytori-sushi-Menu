@@ -16,7 +16,7 @@ supprimer : les cartes distribuées ne fonctionneraient plus. Le contenu de la p
 | Couleurs, espacements, animations | `src/carte/carte.css` | rien |
 | Ouverture animée (rythme, couleurs) | `src/carte/intro.css` | `npm run test:browser -- carte-ouverture` |
 
-Toujours finir par `npm test`, `npm run build`, `npm run test:browser -- routes carte-ecrans carte-actions carte-animations carte-ouverture`.
+Toujours finir par `npm test`, `npm run build`, `npm run test:browser -- routes carte-ecrans carte-actions carte-animations carte-ouverture carte-retour`.
 Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site.ts`.
 
 ### Comment c'est fait
@@ -36,8 +36,10 @@ Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site
 Le vert de l'écran se condense dans le sceau Kaytôri pendant qu'il rejoint l'en-tête. Il n'y a qu'**un seul logo** : celui de
 l'en-tête, agrandi au centre puis rendu à sa place (principe FLIP), donc aucun raccord.
 
-- Jouée une fois par session d'onglet (`sessionStorage`, clé `kaytori-ouverture`) : ni au retour du menu, ni à l'actualisation.
-  Pour la revoir : nouvel onglet, ou onglet de navigation privée.
+- Jouée à chaque nouvelle visite, contact NFC ou actualisation. Pas au Retour (ni Avancer) depuis le menu, les formules ou
+  un site externe : la carte s'affiche directement. C'est le navigateur qui indique le type de navigation, rien n'est mémorisé.
+- Tous les liens de la carte s'ouvrent dans le même onglet : ne pas remettre `target="_blank"`, Retour n'y mènerait nulle part.
+- L'historique du navigateur n'est jamais modifié par cette page. Tests : `npm run test:browser -- carte-retour`.
 - Toucher l'écran passe à la transition. « Réduire les animations » activé sur le téléphone : pas d'ouverture.
 - Secours : sans JavaScript elle n'existe pas ; en cas de panne, elle est retirée au plus tard après 4,5 s.
 - La désactiver : `head: ""` pour `carte/index.html` dans `src/entry-server.tsx`.

@@ -6,10 +6,6 @@ import { CarteIntro, CarteIntroStart, Enso } from "./CarteIntro";
 import { CARTE_URL, PHOTOS, QR_PNG_PATH, QR_SVG_PATH, REVIEW_URL, VCARD_PATH, schedule } from "./carteContent";
 import { parseDays } from "./hours";
 
-/** Lien vers un autre site : nouvel onglet annoncé, sans accès à cette page. */
-const external = { target: "_blank", rel: "noopener noreferrer" } as const;
-const NewTab = () => <span className="nfc-sr"> (nouvel onglet)</span>;
-
 /** Bloc de l'entrée en scène ; `step` : rang, 50 ms d'écart. */
 const Rise = ({ step, className = "", children }: { step: number; className?: string; children: ReactNode }) => (
   <div className={`nfc-rise ${className}`.trim()} style={{ "--step": step } as CSSProperties}>
@@ -21,6 +17,8 @@ const photo = (p: (typeof PHOTOS)[keyof typeof PHOTOS]) => ({ src: p.src, srcSet
 
 /**
  * Carte de visite digitale (/carte), ouverte par les cartes NFC et le QR code.
+ * Tous les liens s'ouvrent dans le même onglet, y compris vers Google, WhatsApp et Instagram : le bouton Retour du
+ * téléphone ramène ainsi toujours ici (un nouvel onglet n'a pas d'historique, Retour n'y mène nulle part).
  * Composant statique : rendu au build seulement. React n'est pas envoyé au téléphone, main.ts (quelques Ko)
  * ajoute le statut d'ouverture, le partage, la fenêtre du QR code et l'animation des horaires.
  */
@@ -67,18 +65,17 @@ export function CartePage() {
 
           <div className="nfc-bento">
             <Rise step={3}>
-              <a href={REVIEW_URL} {...external} className="nfc-tile nfc-review nfc-press">
+              <a href={REVIEW_URL} className="nfc-tile nfc-review nfc-press">
                 <CarteIcon name="star" />
                 <CarteIcon name="arrow" />
                 <span className="nfc-tile-label">
                   Laisser un avis{" "}
                   <small>sur Google</small>
                 </span>
-                <NewTab />
               </a>
             </Rise>
             <Rise step={4}>
-              <a href={SITE.mapsUrl} {...external} className="nfc-tile nfc-find nfc-press">
+              <a href={SITE.mapsUrl} className="nfc-tile nfc-find nfc-press">
                 <img {...photo(PHOTOS.lieu)} sizes="(min-width: 480px) 198px, calc(50vw - 22px)" alt="" />
                 <CarteIcon name="pin" />
                 <CarteIcon name="arrow" />
@@ -86,7 +83,6 @@ export function CartePage() {
                   Nous trouver{" "}
                   <small>Google Maps</small>
                 </span>
-                <NewTab />
               </a>
             </Rise>
           </div>
@@ -107,10 +103,10 @@ export function CartePage() {
                 <a href={`tel:+${SITE.phoneFixeE164}`} className="nfc-press"><span><CarteIcon name="phone" /></span>Appeler</a>
               </li>
               <li>
-                <a href={whatsappHref()} {...external} className="nfc-press"><span><CarteIcon name="whatsapp" /></span>WhatsApp<NewTab /></a>
+                <a href={whatsappHref()} className="nfc-press"><span><CarteIcon name="whatsapp" /></span>WhatsApp</a>
               </li>
               <li>
-                <a href={SITE.instagram} {...external} className="nfc-press"><span><CarteIcon name="instagram" /></span>Instagram<NewTab /></a>
+                <a href={SITE.instagram} className="nfc-press"><span><CarteIcon name="instagram" /></span>Instagram</a>
               </li>
             </ul>
           </Rise>
@@ -142,7 +138,7 @@ export function CartePage() {
                   ))}
                 </dl>
                 <address>
-                  <a href={SITE.mapsUrl} {...external}>{SITE.address}<NewTab /></a>
+                  <a href={SITE.mapsUrl}>{SITE.address}</a>
                   <a href={`tel:+${SITE.phoneFixeE164}`}>{SITE.phoneFixeDisplay}</a>
                 </address>
               </div>

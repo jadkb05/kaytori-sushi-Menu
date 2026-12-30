@@ -159,12 +159,8 @@ describe("page prérendue", () => {
     expect(SITE.googleReviewsUrl).toContain(`:0x${cid.toString(16)}!`);
   });
 
-  it("liens externes protégés, jamais d'adresse http ni de préversion", () => {
-    for (const a of links.filter((a) => /href="https?:/.test(a))) {
-      expect(a).toContain('target="_blank"');
-      expect(a).toContain('rel="noopener noreferrer"');
-      expect(a).toContain('href="https:');
-    }
+  it("tous les liens dans le même onglet (Retour ramène à la carte), jamais d'adresse http ni de préversion", () => {
+    for (const a of links) expect(a).not.toMatch(/target=|href="http:/);
     expect(html + template).not.toMatch(/vercel\.app|localhost/);
   });
 
@@ -195,6 +191,12 @@ describe("ouverture signature", () => {
     expect(css).toContain(".nfc-stage, .nfc-lisere, .nfc-enso { display: none; }");
     expect(css).not.toMatch(/infinite/);
     expect(html).not.toMatch(/<(video|audio)\b/);
+  });
+
+  it("ne mémorise rien et ne touche jamais à l'historique ni à l'adresse", () => {
+    for (const s of [INTRO_HEAD_SCRIPT, INTRO_START_SCRIPT, read("src/carte/main.ts")]) {
+      expect(s).not.toMatch(/sessionStorage|localStorage|pushState|replaceState|popstate|history\.|location\.|beforeunload|["']unload/);
+    }
   });
 
   it("scripts valides et réservés à /carte", () => {

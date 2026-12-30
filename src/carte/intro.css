@@ -66,6 +66,9 @@ html.nfc-intro { background: #002118; }
 .nfc-intro-go .nfc-order::after, .nfc-intro-done .nfc-order::after { animation-delay: 1.95s; }
 .nfc-intro-done .nfc-hero img { animation: none; }
 
+/* Retour ou Avancer : la carte est là tout de suite, sans aucune entrée en scène. */
+.nfc-retour :is(.nfc-rise, .nfc-status, .nfc-hero img), .nfc-retour .nfc-logo::after, .nfc-retour .nfc-order::after { animation: none; }
+
 @keyframes nfc-sol { from { background-color: #002118; } to { background-color: var(--sol); } }
 @keyframes nfc-voyage { from { transform: translate(var(--dx, 0), var(--dy, 0)) scale(1); } to { transform: translate(0, 0) scale(0.4); } }
 @keyframes nfc-goutte { from { clip-path: circle(0% at 50% 50%); transform: scale(0.86); } to { clip-path: circle(51% at 50% 50%); transform: scale(1); } }
