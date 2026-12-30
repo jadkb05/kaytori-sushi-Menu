@@ -3,6 +3,7 @@
  * reste légère et aucune autre page ne change. Couleurs : palette « kaytori » de tailwind.config.js.
  */
 @import "../fonts/fonts.css";
+@import "./intro.css";
 
 :root {
   --green: #004d33;
@@ -15,6 +16,7 @@
   --ivory: #fcf9f2;
   --muted: #55645e;
   --line: rgba(0, 77, 51, 0.16);
+  --sol: var(--ivory);
   --radius: 18px;
   --gap: 12px;
   --side: 16px;
@@ -23,7 +25,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--ivory); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { background: var(--sol); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html:has(dialog[open]) { overflow: hidden; }
 body { margin: 0; color: var(--green-deep); font: 400 16px/1.4 "Outfit", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2, p, ul, dl, dd { margin: 0; padding: 0; }
@@ -188,7 +190,7 @@ a, button, summary { -webkit-tap-highlight-color: transparent; touch-action: man
 
 /* Tablette et ordinateur : la carte est posée sur un fond crème. */
 @media (min-width: 560px) {
-  html { background: var(--cream); }
+  :root { --sol: var(--cream); }
   body { padding: 32px 0; }
   .nfc-card { min-height: 0; padding: 18px 18px 14px; border-radius: 30px; background: var(--ivory); box-shadow: 0 0 0 1px rgba(0, 77, 51, 0.07), 0 30px 60px -40px rgba(0, 48, 36, 0.4); }
   .nfc-dialog { max-width: 400px; margin: auto; }

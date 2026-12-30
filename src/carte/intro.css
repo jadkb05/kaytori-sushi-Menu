@@ -1,0 +1,81 @@
+/*
+ * Ouverture de /carte, 2 s. html.nfc-intro : fond vert, en attente du logo ; .nfc-intro-go : séquence ;
+ * .nfc-intro-done : terminée. Un seul logo dans la page : celui de l'en-tête, agrandi au centre puis rendu à sa place.
+ *
+ *    0 –  200  fond émeraude, grain de papier washi
+ *  130 –  750  ensō tracé au pinceau, éclat en tête de trait ; 190 – 640 le logo s'ouvre comme une goutte d'encre
+ *  600 – 1150  « Kaytôri Sushi » lettre à lettre, puis CASABLANCA et ses deux filets
+ * 1200 – 1800  le vert de tout l'écran se condense dans le sceau pendant qu'il rejoint l'en-tête
+ * 1340 – 2000  contenu, de haut en bas
+ */
+.nfc-stage, .nfc-lisere, .nfc-enso { display: none; }
+.nfc-fly { position: absolute; inset: 0; display: block; }
+
+html.nfc-intro { background: #002118; }
+.nfc-intro .nfc-stage, .nfc-intro .nfc-lisere { display: block; position: fixed; inset: 0; z-index: 20; overflow: hidden; touch-action: none; cursor: pointer; }
+.nfc-intro .nfc-lisere { z-index: 19; visibility: hidden; background: linear-gradient(200deg, #f3e8c4, #d9bb5a); }
+.nfc-stage { background: radial-gradient(ellipse 78% 58% at 50% 42%, #045037 0%, #003526 50%, #002118 100%); }
+/* Washi : grain très léger, qui évite aussi les paliers visibles du dégradé. */
+.nfc-stage::before {
+  content: ""; position: absolute; inset: 0; opacity: 0.34;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11 .34' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .72 .2 0 0 0 -.065'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E") 0 0 / 220px 220px;
+}
+
+/* Le logo : 120 px pendant l'ouverture, ramené à 48 px par transform (toujours réduit, donc toujours net). */
+.nfc-intro .nfc-logo { z-index: 30; overflow: visible; animation: none; pointer-events: none; }
+.nfc-intro .nfc-logo::after, .nfc-intro-done .nfc-logo::after, .nfc-intro-done .nfc-logo { animation: none; }
+.nfc-intro .nfc-fly { inset: 0 auto auto 0; width: 120px; height: 120px; transform-origin: 0 0; visibility: hidden; }
+.nfc-intro .nfc-enso { display: block; position: absolute; left: -40px; top: -40px; }
+.nfc-enso-trait { stroke-dasharray: 100 100; stroke-dashoffset: 100; }
+.nfc-enso-eclat { opacity: 0; transform-box: view-box; transform-origin: 100px 100px; }
+
+.nfc-signature { position: absolute; left: var(--cx, 50%); top: calc(var(--cy, 42vh) + 104px); display: grid; justify-items: center; gap: 13px; width: max-content; transform: translateX(-50%); }
+.nfc-signature svg { display: block; }
+.nfc-signature > svg path { fill: #fbf5e6; }
+.nfc-ville { display: flex; align-items: center; gap: 14px; }
+.nfc-ville path { fill: var(--gold-light); }
+.nfc-ville i { width: 34px; height: 1px; background: var(--gold); }
+.nfc-ville i:first-child { transform-origin: right; }
+.nfc-ville i:last-child { transform-origin: left; }
+/* En attente du logo : rien d'autre que le fond. */
+.nfc-intro:not(.nfc-intro-go) .nfc-signature { visibility: hidden; }
+.nfc-intro:not(.nfc-intro-go) :is(.nfc-rise, .nfc-hero img, .nfc-order::after) { animation: none; }
+
+.nfc-intro-go {
+  --voyage: cubic-bezier(0.7, 0, 0.16, 1);
+  animation: nfc-sol 1.2s step-end both;
+}
+.nfc-intro-go .nfc-fly { visibility: visible; animation: nfc-voyage 0.6s var(--voyage) 1.2s both; }
+.nfc-intro-go .nfc-fly img { animation: nfc-goutte 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) 0.19s both; }
+.nfc-intro-go .nfc-enso { animation: nfc-dissipe 0.3s ease-in 1.2s both; }
+.nfc-intro-go .nfc-enso-trait { animation: nfc-trait 0.62s cubic-bezier(0.5, 0.05, 0.2, 1) 0.13s both; }
+.nfc-intro-go .nfc-enso-eclat { animation: nfc-eclat 0.62s cubic-bezier(0.5, 0.05, 0.2, 1) 0.13s both, nfc-eclat-vie 0.7s linear 0.13s both; }
+
+.nfc-intro-go .nfc-signature { animation: nfc-sortie 0.2s ease-in 1.18s both; }
+.nfc-intro-go .nfc-signature > svg path { animation: nfc-lettre 0.4s cubic-bezier(0.16, 1, 0.3, 1) calc(0.58s + var(--i) * 15ms) both; }
+.nfc-intro-go .nfc-ville svg { animation: nfc-ville 0.36s ease-out 0.8s both; }
+.nfc-intro-go .nfc-ville i { animation: nfc-filet 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both; }
+
+.nfc-intro-go .nfc-stage { animation: nfc-condense 0.6s var(--voyage) 1.2s both; }
+/* Même cercle, une image plus tard : croissant champagne d'autant plus large que le mouvement est rapide. */
+.nfc-intro-go .nfc-lisere { visibility: visible; animation: nfc-condense 0.6s var(--voyage) 1.206s both; }
+
+.nfc-intro-go .nfc-rise:not(.nfc-hero, .nfc-logo) { animation-delay: calc(1340ms + var(--step) * 35ms); }
+.nfc-intro-go :is(.nfc-brand, .nfc-header > .nfc-round) { animation: nfc-rise 0.38s var(--ease) 1.46s backwards; }
+.nfc-intro-go .nfc-hero img { animation: nfc-hero 0.8s var(--ease) 1.2s both; }
+.nfc-intro-go .nfc-order::after, .nfc-intro-done .nfc-order::after { animation-delay: 1.95s; }
+.nfc-intro-done .nfc-hero img { animation: none; }
+
+@keyframes nfc-sol { from { background-color: #002118; } to { background-color: var(--sol); } }
+@keyframes nfc-voyage { from { transform: translate(var(--dx, 0), var(--dy, 0)) scale(1); } to { transform: translate(0, 0) scale(0.4); } }
+@keyframes nfc-goutte { from { clip-path: circle(0% at 50% 50%); transform: scale(0.86); } to { clip-path: circle(51% at 50% 50%); transform: scale(1); } }
+@keyframes nfc-trait { to { stroke-dashoffset: 0; } }
+@keyframes nfc-eclat { to { transform: rotate(338deg); } }
+@keyframes nfc-eclat-vie { 12%, 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nfc-dissipe { to { opacity: 0; transform: scale(1.1) rotate(14deg); } }
+@keyframes nfc-lettre { from { opacity: 0; transform: translateY(40px); } }
+@keyframes nfc-ville { from { opacity: 0; transform: translateY(4px); } }
+@keyframes nfc-filet { from { opacity: 0; transform: scaleX(0); } }
+@keyframes nfc-sortie { to { opacity: 0; transform: translate(-50%, -10px); } }
+@keyframes nfc-condense { from { clip-path: circle(var(--r0, 150vmax) at var(--cx, 50%) var(--cy, 42%)); } to { clip-path: circle(22px at var(--ex, 40px) var(--ey, 40px)); } }
+@keyframes nfc-hero { from { transform: scale(1.07); } }

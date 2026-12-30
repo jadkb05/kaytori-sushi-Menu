@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { SITE, whatsappHref } from "../config/site";
 import { FORMULES_PATH, MENU_PATH } from "../home/homeContent";
 import { CarteIcon } from "./CarteIcons";
+import { CarteIntro, CarteIntroStart, Enso } from "./CarteIntro";
 import { CARTE_URL, PHOTOS, QR_PNG_PATH, QR_SVG_PATH, REVIEW_URL, VCARD_PATH, schedule } from "./carteContent";
 import { parseDays } from "./hours";
 
@@ -26,10 +27,14 @@ const photo = (p: (typeof PHOTOS)[keyof typeof PHOTOS]) => ({ src: p.src, srcSet
 export function CartePage() {
   return (
     <>
+      <CarteIntro />
       <main className="nfc-card">
         <header className="nfc-header">
           <span className="nfc-logo nfc-rise" style={{ "--step": 0 } as CSSProperties}>
-            <img src={SITE.logoUrl} alt="" width={48} height={48} />
+            <span className="nfc-fly">
+              <Enso />
+              <img src={SITE.logoUrl} alt="" width={48} height={48} fetchPriority="high" />
+            </span>
           </span>
           <div className="nfc-brand">
             <h1>{SITE.nameAccent} Sushi</h1>
@@ -149,6 +154,8 @@ export function CartePage() {
           </button>
         </Rise>
       </main>
+
+      <CarteIntroStart />
 
       <dialog className="nfc-dialog" data-dialog aria-labelledby="nfc-qr-title">
         {/* Reçoit le focus à l'ouverture : pas d'anneau sur « Fermer » après un simple toucher. */}

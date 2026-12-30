@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { App } from "./App";
 import { CartePage } from "./carte/CartePage";
+import { INTRO_HEAD_SCRIPT } from "./carte/intro";
 import { menuForPage, type MenuPageId } from "./data/menuPages";
 import { getMenu } from "./data/menuSource";
 import { NEW_YEAR_BOX_ENABLED } from "./data/newYearBoxes";
@@ -71,7 +72,7 @@ export function renderPages(): PrerenderedPage[] {
     {
       file: "carte/index.html",
       html: withoutPreloads(renderToString(<CartePage />)),
-      head: "",
+      head: `<script>${INTRO_HEAD_SCRIPT}</script>`,
       dishIds: [],
     },
   ];
