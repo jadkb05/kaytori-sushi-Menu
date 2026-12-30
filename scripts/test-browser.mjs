@@ -987,9 +987,12 @@ async function carteIntro() {
   const root = "document.documentElement.classList";
   const done = `${root}.contains("nfc-intro-done")&&!${root}.contains("nfc-intro")`;
   const REST = `${q(".nfc-order")}.scrollIntoView({block:"center",behavior:"instant"}),getComputedStyle(${q(".nfc-stage")}).display==="none"&&document.elementFromPoint(innerWidth/2,${q(".nfc-order")}.getBoundingClientRect().y+30).closest("a").matches(".nfc-order")`;
+  // Séquence figée dès son départ et minuteries de fin retenues : résultat indépendant de la vitesse de la machine.
+  const FREEZE = `window.__held=[];const st=window.setTimeout;window.setTimeout=(f,d,...a)=>d>1000?__held.push(f):st(f,d,...a);new MutationObserver(()=>{if(${root}.contains("nfc-intro-go"))document.getAnimations().forEach(a=>a.pause())}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]});`;
   for (const view of [[320, 568, 2, true], [390, 844, 3, true], [430, 932, 3, true], [844, 390, 2, true], [1440, 900, 1, false]]) {
     const size = `${view[0]}×${view[1]}`;
-    const p = await open("/carte", { view, intro: true });
+    const p = await open("/carte", { view, intro: true, init: FREEZE });
+    await p.until(`${root}.contains("nfc-intro-go")`);
     check(`ouverture ${size} : jouée, un seul logo dans la page`, (await p.evaluate(`${root}.contains("nfc-intro-go")`)) && (await p.evaluate(`document.querySelectorAll('img[src*="kaytori-logo"]').length`)) === 1);
     // Séquence figée : centre de l'écran, puis place exacte dans l'en-tête.
     const at = async (t) => (await p.evaluate(`document.getAnimations().forEach(a=>{a.pause();a.currentTime=${t}})`), p.evaluate(LOGO));
@@ -997,6 +1000,7 @@ async function carteIntro() {
     const w = await p.evaluate("document.documentElement.clientWidth");
     check(`ouverture ${size} : logo de 120 px au centre`, near([centre[0] + centre[2] / 2, centre[2]], [w / 2, 120], 1), centre);
     check(`ouverture ${size} : logo en voyage`, middle[2] < 119 && middle[2] > 48.5, middle);
+    await p.evaluate("window.__held.forEach(f=>f())");
     const finished = await p.until(done);
     const home = await p.evaluate(LOGO);
     check(`ouverture ${size} : arrivée sans saut, à moins de 0,6 px`, finished && near(landed, home), { landed, home });
