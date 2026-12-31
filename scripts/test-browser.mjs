@@ -954,12 +954,12 @@ async function carteActions() {
   await p.close();
 
   // Navigation réelle vers le menu et les formules, puis actualisation.
-  for (const [sel, path] of [[".nfc-order", "/menu"], [".nfc-offers", "/formules"]]) {
+  for (const [sel, path] of [[".nfc-gold", "/menu"], [".nfc-order", "/menu"], [".nfc-offers", "/formules"]]) {
     const n = await open("/carte");
     await n.s("Page.reload");
     await sleep(900);
     await n.click(q(sel));
-    check(`carte → ${path}`, await n.until(`location.pathname===${JSON.stringify(path)}&&${VISIBLE_DISHES}>0`));
+    check(`carte, ${sel} → ${path}`, await n.until(`location.pathname===${JSON.stringify(path)}&&${VISIBLE_DISHES}>0`));
     await n.close();
   }
 }
@@ -983,24 +983,24 @@ async function carteMotion() {
 
 /* ---------- /carte : ouverture signature ---------- */
 async function carteIntro() {
-  const LOGO = `(()=>{const r=document.querySelector(".nfc-logo img").getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`;
+  const LOGO = `(()=>{const r=document.querySelector(".nfc-logo").getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`;
   const near = (a, b, max = 0.6) => a.every((v, i) => Math.abs(v - b[i]) <= max);
   const root = "document.documentElement.classList";
   const done = `${root}.contains("nfc-intro-done")&&!${root}.contains("nfc-intro")`;
-  const REST = `${q(".nfc-order")}.scrollIntoView({block:"center",behavior:"instant"}),getComputedStyle(${q(".nfc-stage")}).display==="none"&&document.elementFromPoint(innerWidth/2,${q(".nfc-order")}.getBoundingClientRect().y+30).closest("a").matches(".nfc-order")`;
+  const REST = `${q(".nfc-order")}.scrollIntoView({block:"center",behavior:"instant"}),getComputedStyle(${q(".nfc-stage")}).display==="none"&&document.elementFromPoint(innerWidth/2,${q(".nfc-order")}.getBoundingClientRect().y+24)?.closest("a")?.matches(".nfc-order")`;
   // Séquence figée dès son départ et minuteries de fin retenues : résultat indépendant de la vitesse de la machine.
   const FREEZE = `window.__held=[];const st=window.setTimeout;window.setTimeout=(f,d,...a)=>d>1000?__held.push(f):st(f,d,...a);new MutationObserver(()=>{if(${root}.contains("nfc-intro-go"))document.getAnimations().forEach(a=>a.pause())}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]});`;
   for (const view of [[320, 568, 2, true], [390, 844, 3, true], [430, 932, 3, true], [844, 390, 2, true], [1440, 900, 1, false]]) {
     const size = `${view[0]}×${view[1]}`;
     const p = await open("/carte", { view, intro: true, init: FREEZE });
     await p.until(`${root}.contains("nfc-intro-go")`);
-    check(`ouverture ${size} : jouée, un seul logo dans la page`, (await p.evaluate(`${root}.contains("nfc-intro-go")`)) && (await p.evaluate(`document.querySelectorAll('img[src*="kaytori-logo"]').length`)) === 1);
+    check(`ouverture ${size} : jouée, une seule signature dans la page`, (await p.evaluate(`${root}.contains("nfc-intro-go")`)) && (await p.evaluate(`document.querySelectorAll(".nfc-marque").length`)) === 1);
     // Séquence figée : centre de l'écran, puis place exacte dans l'en-tête.
     const at = async (t) => (await p.evaluate(`document.getAnimations().forEach(a=>{a.pause();a.currentTime=${t}})`), p.evaluate(LOGO));
-    const [centre, middle, landed] = [await at(1150), await at(1500), await at(1800)];
-    const w = await p.evaluate("document.documentElement.clientWidth");
-    check(`ouverture ${size} : logo de 120 px au centre`, near([centre[0] + centre[2] / 2, centre[2]], [w / 2, 120], 1), centre);
-    check(`ouverture ${size} : logo en voyage`, middle[2] < 119 && middle[2] > 48.5, middle);
+    const [centre, middle, landed] = [await at(1100), await at(1500), await at(2400)];
+    const [w, h] = await p.evaluate("[document.documentElement.clientWidth,innerHeight]");
+    check(`ouverture ${size} : signature agrandie, au centre de l'écran`, near([centre[0] + centre[2] / 2, centre[1] + centre[3] / 2, centre[2] / landed[2]], [w / 2, h * 0.45, 1.12], 1), centre);
+    check(`ouverture ${size} : signature en voyage`, middle[2] < centre[2] - 0.5 && middle[2] > landed[2] + 0.5, middle);
     await p.evaluate("window.__held.forEach(f=>f())");
     const finished = await p.until(done);
     const home = await p.evaluate(LOGO);
@@ -1012,7 +1012,7 @@ async function carteIntro() {
 
   const p = await open("/carte", { intro: true });
   await p.until(done);
-  check("ouverture : couleur de la barre du navigateur rendue", (await p.evaluate(`${q('meta[name="theme-color"]')}.content`)) === "#FCF9F2");
+  check("ouverture : barre du navigateur au vert de la page", (await p.evaluate(`${q('meta[name="theme-color"]')}.content`)) === "#00261A");
   await p.close();
   const seen = `[...${root}].some(c=>c==="nfc-intro"||c==="nfc-intro-go")`;
 
@@ -1020,7 +1020,7 @@ async function carteIntro() {
   const skip = await open("/carte", { intro: true, init: `window.__t={};new MutationObserver(()=>{const c=${root};if(c.contains("nfc-intro-go")&&!__t.go){__t.go=performance.now();setTimeout(()=>{const s=document.querySelector(".nfc-stage");s.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));__t.skip=performance.now()},100)}if(c.contains("nfc-intro-done")&&!__t.done)__t.done=performance.now()}).observe(document,{subtree:true,attributes:true,attributeFilter:["class"]})` });
   await skip.until("window.__t.done");
   const t = await skip.evaluate("window.__t");
-  check("ouverture : un toucher l'abrège (moins de 1,1 s ensuite)", t.done - t.skip < 1100 && t.done - t.go < 1500, t);
+  check("ouverture : un toucher l'abrège (moins de 1,45 s ensuite)", t.done - t.skip < 1450 && t.done - t.go < 1750, t);
   check("ouverture abrégée : page rendue, toujours sur /carte", (await skip.evaluate(REST)) && (await skip.evaluate("location.pathname")) === "/carte");
   await skip.close();
 
@@ -1028,7 +1028,6 @@ async function carteIntro() {
   for (const [name, options, played] of [
     ["mouvement réduit", { reducedMotion: true }, false],
     ["type de navigation inconnu", { init: `performance.getEntriesByType=()=>[];` }, true],
-    ["logo jamais décodé", { init: `HTMLImageElement.prototype.decode=()=>new Promise(()=>{});` }, true],
     ["mesure impossible", { init: `Element.prototype.getBoundingClientRect=()=>{throw new Error("panne")};` }, null],
   ]) {
     const c = await open("/carte", { intro: true, ...options });
@@ -1054,7 +1053,7 @@ async function carteBack() {
   const at = (path) => `location.pathname===${JSON.stringify(path)}&&document.readyState==="complete"`;
   const ended = `document.documentElement.classList.contains("nfc-intro-done")`;
   const moving = `document.getAnimations().some(a=>a.playState==="running")`;
-  const shown = `getComputedStyle(${q(".nfc-stage")}).display==="none"&&${q(".nfc-logo img")}.getBoundingClientRect().width===48&&getComputedStyle(${q(".nfc-order")}).visibility==="visible"&&!/nfc-intro( |$)|nfc-intro-go/.test(document.documentElement.className)`;
+  const shown = `getComputedStyle(${q(".nfc-stage")}).display==="none"&&Math.abs(${q(".nfc-logo")}.getBoundingClientRect().width-271)<1&&getComputedStyle(${q(".nfc-plateau")}).opacity==="1"&&getComputedStyle(${q(".nfc-order")}).visibility==="visible"&&!/nfc-intro( |$)|nfc-intro-go/.test(document.documentElement.className)`;
   for (const bfcache of [true, false]) {
     const mode = bfcache ? "BFCache" : "sans BFCache";
     // Un verrou Web Locks détenu par la page suffit à l'écarter du BFCache.

@@ -11,7 +11,8 @@ supprimer : les cartes distribuées ne fonctionneraient plus. Le contenu de la p
 | Horaires de la semaine | `SITE.hours` dans `src/config/site.ts` (et le JSON-LD d'`index.html`) | rien : statut et tableau suivent |
 | Fermeture ou horaires exceptionnels, Ramadan | `src/config/exceptionalHours.ts` (exemples dans le fichier) | rien |
 | Lien d'avis Google | `REVIEW_URL` dans `src/carte/carteContent.ts` | rien |
-| Photos | cadrages dans `scripts/generate-carte-images.py` | `python3 scripts/generate-carte-images.py` puis `npm run carte:assets` |
+| Plateau, lanterne, sakura, bambous | `scripts/generate-carte-decor.py` (fond source en argument) | `python3 scripts/generate-carte-decor.py FOND.png` |
+| Logo doré, nom KAYTÔRI, ensō | `scripts/generate-carte-art.py` | `python3 scripts/generate-carte-art.py Cinzel.ttf` |
 | Textes, ordre des blocs | `src/carte/CartePage.tsx` | rien |
 | Couleurs, espacements, animations | `src/carte/carte.css` | rien |
 | Ouverture animée (rythme, couleurs) | `src/carte/intro.css` | `npm run test:browser -- carte-ouverture` |
@@ -31,10 +32,19 @@ Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site
   `/` et `/menu` sur « Kaytôri Sushi ». L'aperçu de partage (WhatsApp, Instagram) fonctionne quand même.
 - Aucun cookie, traceur, stockage ni service externe.
 
-### L'ouverture animée (2 s)
+### Direction « Japanese Luxury » (M07)
 
-Le vert de l'écran se condense dans le sceau Kaytôri pendant qu'il rejoint l'en-tête. Il n'y a qu'**un seul logo** : celui de
-l'en-tête, agrandi au centre puis rendu à sa place (principe FLIP), donc aucun raccord.
+- Le premier écran reproduit la maquette du client (390 × 852). Toutes ses mesures sont en `calc(N * var(--u))` : même
+  composition de 320 à 430 px. Avis, formules, appel, partage, QR code et horaires suivent dessous.
+- « Voir le menu » ouvre `/menu` ; « Commander » ouvre le même menu sur les premiers plats (`ORDER_PATH`).
+- Le torii de la maquette est remplacé par l'idéogramme du logo officiel, doré.
+- État d'avant la refonte : tag Git `nfc-avant-m07` (05d45cd).
+
+### L'ouverture animée (2,4 s)
+
+L'ensō se trace, le logo s'ouvre, KAYTÔRI apparaît ; puis la signature monte à sa place pendant que la lanterne descend et
+s'allume, que le plateau se dévoile et que les boutons entrent l'un après l'autre. Il n'y a qu'**une seule signature** : celle de
+l'en-tête, agrandie au centre puis rendue à sa place (principe FLIP), donc aucun raccord.
 
 - Jouée à chaque nouvelle visite, contact NFC ou actualisation. Pas au Retour (ni Avancer) depuis le menu, les formules ou
   un site externe : la carte s'affiche directement. C'est le navigateur qui indique le type de navigation, rien n'est mémorisé.
@@ -43,7 +53,6 @@ l'en-tête, agrandi au centre puis rendu à sa place (principe FLIP), donc aucun
 - Toucher l'écran passe à la transition. « Réduire les animations » activé sur le téléphone : pas d'ouverture.
 - Secours : sans JavaScript elle n'existe pas ; en cas de panne, elle est retirée au plus tard après 4,5 s.
 - La désactiver : `head: ""` pour `carte/index.html` dans `src/entry-server.tsx`.
-- Les tracés (`introArt.ts`) viennent des polices du site : `scripts/generate-carte-intro.mjs`.
 - `npm run dev` ne la montre pas (pas de prérendu) : utiliser `npm run build` puis `node scripts/serve-dist.mjs`.
 
 ## 2. Déploiement
@@ -56,12 +65,12 @@ l'en-tête, agrandi au centre puis rendu à sa place (principe FLIP), donc aucun
 
 ## 3. Retour arrière
 
-Version de production précédente : `06f5a5a`.
+Version de production précédente (carte M06) : `05d45cd`. Avant toute carte : `06f5a5a`.
 
-- Immédiat : Vercel → Deployments → déploiement de `06f5a5a` → *Instant Rollback*.
+- Immédiat : Vercel → Deployments → déploiement de `05d45cd` → *Instant Rollback*.
 - Dans Git : `git revert` des commits de la branche, puis pousser `main`. Aucune donnée à restaurer.
 
-Attention : après un retour arrière, `/carte` répond 404. Si des cartes circulent déjà, ajouter d'abord dans
+Attention : après un retour à `06f5a5a`, `/carte` répond 404. Si des cartes circulent déjà, ajouter d'abord dans
 `vercel.json` une redirection **temporaire** (`"permanent": false`) de `/carte` vers `/`.
 
 ## 4. Programmer les cartes NTAG215 avec NFC Tools

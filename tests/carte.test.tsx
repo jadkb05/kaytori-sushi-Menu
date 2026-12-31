@@ -2,13 +2,17 @@
 import { existsSync, readFileSync } from "node:fs";
 import jsQR from "jsqr";
 import { describe, expect, it } from "vitest";
-import { CARTE_URL, PHOTOS, REVIEW_URL, schedule } from "../src/carte/carteContent";
+import { GLYPH, NAME } from "../src/carte/carteArt";
+import { CARTE_URL, ORDER_PATH, PLATTER, REVIEW_URL, schedule } from "../src/carte/carteContent";
 import { CASABLANCA_UTC_OFFSET, TIME_ZONE, buildSchedule, parseDays, parseRange, parseWeek, statusAt, type ExceptionalHours } from "../src/carte/hours";
 import { INTRO_HEAD_SCRIPT, INTRO_START_SCRIPT } from "../src/carte/intro";
 import { qrSvg } from "../src/carte/qr";
 import { buildVcard } from "../src/carte/vcard";
 import { EXCEPTIONAL_HOURS } from "../src/config/exceptionalHours";
 import { SITE, whatsappHref } from "../src/config/site";
+import { getMenu } from "../src/data/menuSource";
+import { menuForPage } from "../src/data/menuPages";
+import { resolveMenuDeepLink } from "../src/menu/menuDeepLinks";
 import { renderPages } from "../src/entry-server";
 // @ts-expect-error script Node sans types
 import { SITEMAP_PAGES } from "../scripts/sitemap.mjs";
@@ -143,8 +147,11 @@ describe("page prérendue", () => {
   const links = [...html.matchAll(/<a\b([^>]*)>/g)].map((m) => m[1]);
   const link = (href: string) => links.filter((a) => a.includes(`href="${href.replace(/&/g, "&amp;")}"`));
 
-  it("destinations exactes ; /menu une seule fois", () => {
+  it("destinations exactes ; « Voir le menu » et « Commander » distincts, ancre de commande présente au menu", () => {
     expect(link("/menu")).toHaveLength(1);
+    expect(link(ORDER_PATH)).toHaveLength(1);
+    const menu = menuForPage(getMenu(), "menu");
+    expect(resolveMenuDeepLink(ORDER_PATH.split("#")[1], menu)).toBe(menu.categories[0]);
     expect(link("/formules")).toHaveLength(1);
     expect(link(REVIEW_URL)).toHaveLength(1);
     expect(link(SITE.mapsUrl).length).toBeGreaterThan(0);
@@ -157,6 +164,12 @@ describe("page prérendue", () => {
   it("lien d'avis : même fiche Google que le lien Maps du restaurant", () => {
     const cid = Buffer.from(REVIEW_URL.match(/\/r\/([\w-]+)\/review$/)![1], "base64url").readBigUInt64LE(1);
     expect(SITE.googleReviewsUrl).toContain(`:0x${cid.toString(16)}!`);
+  });
+
+  it("ordre des boutons de la maquette, puis les autres fonctions", () => {
+    const names = ["Voir le menu", "Commander", "WhatsApp", "Nous trouver", "Instagram", "Enregistrer le contact", "Laisser un avis Google", "Formules &amp; Promotions", "Appeler", "Partager", "QR code", "Horaires et adresse"];
+    const at = names.map((n) => html.indexOf(n, html.indexOf("<nav")));
+    expect(at.every((x, i) => x > (at[i - 1] ?? 0))).toBe(true);
   });
 
   it("tous les liens dans le même onglet (Retour ramène à la carte), jamais d'adresse http ni de préversion", () => {
@@ -172,7 +185,8 @@ describe("page prérendue", () => {
   });
 
   it("images : fichiers présents, dimensions déclarées", () => {
-    for (const p of Object.values(PHOTOS)) for (const c of p.srcSet.split(", ")) expect(existsSync(file(`public${c.split(" ")[0]}`)), c).toBe(true);
+    for (const c of PLATTER.srcSet.split(", ")) expect(existsSync(file(`public${c.split(" ")[0]}`)), c).toBe(true);
+    for (const [, src] of html.matchAll(/<img\b[^>]*?src="([^"]+)"/g)) expect(existsSync(file(`public${src}`)), src).toBe(true);
     for (const [img] of html.matchAll(/<img\b[^>]*>/g)) expect(img).toMatch(/width="\d+" height="\d+"/);
   });
 });
@@ -181,14 +195,16 @@ describe("ouverture signature", () => {
   const css = read("src/carte/intro.css");
 
   it("scène en premier dans la page, décorative ; mesure lancée après le contenu", () => {
-    expect(html.startsWith('<div class="nfc-lisere" aria-hidden="true"></div><div class="nfc-stage" aria-hidden="true">')).toBe(true);
+    expect(html.indexOf('<div class="nfc-stage" aria-hidden="true">')).toBeLessThan(html.indexOf("<main"));
     expect(html.indexOf(INTRO_START_SCRIPT)).toBeGreaterThan(html.indexOf("</main>"));
     expect(renderPages().find((p) => p.file === "carte/index.html")!.head).toBe(`<script>${INTRO_HEAD_SCRIPT}</script>`);
   });
 
-  it("un seul logo, l'officiel ; masquée par défaut ; aucune boucle, vidéo ni son", () => {
-    expect(html.split(SITE.logoUrl)).toHaveLength(2);
-    expect(css).toContain(".nfc-stage, .nfc-lisere, .nfc-enso { display: none; }");
+  it("une seule signature, idéogramme officiel et nom en tracés ; masquée par défaut ; aucune boucle, vidéo ni son", () => {
+    expect(html.split(GLYPH)).toHaveLength(2);
+    expect(NAME).toHaveLength("KAYTÔRI".length);
+    expect(/<h1>.*?<\/h1>/.exec(html)![0].replace(/<svg.*<\/svg>|<[^>]+>/g, "")).toBe("Kaytôri Sushi");
+    expect(css).toContain(".nfc-stage, .nfc-enso-eclat { display: none; }");
     expect(css).not.toMatch(/infinite/);
     expect(html).not.toMatch(/<(video|audio)\b/);
   });

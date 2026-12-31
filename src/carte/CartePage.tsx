@@ -1,22 +1,31 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SITE, whatsappHref } from "../config/site";
 import { FORMULES_PATH, MENU_PATH } from "../home/homeContent";
+import { CarteBrand, CarteDecor, CarteDefs, CarteWaves } from "./CarteDecor";
 import { CarteIcon } from "./CarteIcons";
-import { CarteIntro, CarteIntroStart, Enso } from "./CarteIntro";
-import { CARTE_URL, PHOTOS, QR_PNG_PATH, QR_SVG_PATH, REVIEW_URL, VCARD_PATH, schedule } from "./carteContent";
+import { INTRO_START_SCRIPT } from "./intro";
+import { CARTE_URL, ORDER_PATH, PLATTER, QR_PNG_PATH, QR_SVG_PATH, REVIEW_URL, VCARD_PATH, schedule } from "./carteContent";
 import { parseDays } from "./hours";
 
-/** Bloc de l'entrée en scène ; `step` : rang, 50 ms d'écart. */
-const Rise = ({ step, className = "", children }: { step: number; className?: string; children: ReactNode }) => (
-  <div className={`nfc-rise ${className}`.trim()} style={{ "--step": step } as CSSProperties}>
-    {children}
-  </div>
+/** Bloc de l'entrée en scène ; `step` : rang d'apparition. */
+const step = (n: number) => ({ "--step": n }) as CSSProperties;
+const Rise = ({ at, className = "", children }: { at: number; className?: string; children: ReactNode }) => (
+  <div className={`nfc-rise ${className}`.trim()} style={step(at)}>{children}</div>
 );
 
-const photo = (p: (typeof PHOTOS)[keyof typeof PHOTOS]) => ({ src: p.src, srcSet: p.srcSet, width: p.width, height: p.height });
+/** Bouton capsule : icône à gauche, texte centré sur le même axe pour tous. */
+const Capsule = ({ at, href, icon, className = "", children }: { at: number; href: string; icon: Parameters<typeof CarteIcon>[0]["name"]; className?: string; children: ReactNode }) => (
+  <Rise at={at}>
+    <a href={href} className={`nfc-capsule nfc-press ${className}`.trim()}>
+      <CarteIcon name={icon} />
+      <span>{children}</span>
+    </a>
+  </Rise>
+);
 
 /**
- * Carte de visite digitale (/carte), ouverte par les cartes NFC et le QR code.
+ * Carte de visite digitale (/carte), ouverte par les cartes NFC et le QR code. Direction « Japanese Luxury » (M07) :
+ * le premier écran reproduit la maquette du client ; avis, formules, appel, partage, QR code et horaires suivent dessous.
  * Tous les liens s'ouvrent dans le même onglet, y compris vers Google, WhatsApp et Instagram : le bouton Retour du
  * téléphone ramène ainsi toujours ici (un nouvel onglet n'a pas d'historique, Retour n'y mène nulle part).
  * Composant statique : rendu au build seulement. React n'est pas envoyé au téléphone, main.ts (quelques Ko)
@@ -25,102 +34,60 @@ const photo = (p: (typeof PHOTOS)[keyof typeof PHOTOS]) => ({ src: p.src, srcSet
 export function CartePage() {
   return (
     <>
-      <CarteIntro />
+      <CarteDefs />
+      {/* Capte les touchers pendant l'ouverture : un toucher l'abrège, sans activer un bouton encore caché. */}
+      <div className="nfc-stage" aria-hidden />
       <main className="nfc-card">
-        <header className="nfc-header">
-          <span className="nfc-logo nfc-rise" style={{ "--step": 0 } as CSSProperties}>
-            <span className="nfc-fly">
-              <Enso />
-              <img src={SITE.logoUrl} alt="" width={48} height={48} fetchPriority="high" />
-            </span>
-          </span>
-          <div className="nfc-brand">
-            <h1>{SITE.nameAccent} Sushi</h1>
-            <p className="nfc-status" data-status hidden>
-              <span className="nfc-dot" />
-              <span data-status-text />
-            </p>
+        <div className="nfc-scene">
+          <CarteDecor />
+          <header className="nfc-header">
+            <h1>
+              <span className="nfc-sr">{SITE.nameAccent} Sushi</span>
+              <span className="nfc-logo"><CarteBrand /></span>
+            </h1>
+            <p className="nfc-tagline nfc-rise" style={step(0)}>Sushi – Wok &amp; Thaï</p>
+            <p className="nfc-ville nfc-rise" style={step(1)}><span>{SITE.city}</span></p>
+          </header>
+
+          <div className="nfc-plateau">
+            <img src={PLATTER.src} srcSet={PLATTER.srcSet} width={PLATTER.width} height={PLATTER.height} sizes="(min-width: 430px) 430px, 100vw" alt="California rolls au saumon, œufs de poisson et sésame, servis sur une ardoise avec wasabi et gingembre" fetchPriority="high" />
           </div>
-          <button type="button" className="nfc-round nfc-press needs-js" data-share aria-label={`Partager ${SITE.nameAccent} Sushi`}>
-            <CarteIcon name="share" />
-          </button>
-        </header>
 
-        <Rise step={1} className="nfc-hero">
-          <img {...photo(PHOTOS.hero)} sizes="(min-width: 480px) 408px, calc(100vw - 32px)" alt="Nigiri et makis de saumon dressés sur une table du restaurant, à la lueur des bougies" fetchPriority="high" />
-          <div className="nfc-hero-text">
-            <p className="nfc-place">Californie <span aria-hidden>·</span> Casablanca</p>
-            <p className="nfc-title">Sushi, Wok<br />&amp; Thaï</p>
-          </div>
-        </Rise>
-
-        <nav aria-label="Accès rapides" className="nfc-actions">
-          <Rise step={2}>
-            <a href={MENU_PATH} className="nfc-order nfc-press">
-              <CarteIcon name="bag" />
-              <span>Commander en ligne</span>
-              <CarteIcon name="arrow" />
-            </a>
-          </Rise>
-
-          <div className="nfc-bento">
-            <Rise step={3}>
-              <a href={REVIEW_URL} className="nfc-tile nfc-review nfc-press">
-                <CarteIcon name="star" />
-                <CarteIcon name="arrow" />
-                <span className="nfc-tile-label">
-                  Laisser un avis{" "}
-                  <small>sur Google</small>
-                </span>
+          <nav aria-label="Accès rapides" className="nfc-actions">
+            <Capsule at={2} href={MENU_PATH} icon="book" className="nfc-gold">Voir le menu</Capsule>
+            <Capsule at={3} href={ORDER_PATH} icon="scooter" className="nfc-order">Commander</Capsule>
+            <Capsule at={4} href={whatsappHref()} icon="whatsapp">WhatsApp</Capsule>
+            <Capsule at={5} href={SITE.mapsUrl} icon="pin">Nous trouver</Capsule>
+            <Capsule at={6} href={SITE.instagram} icon="instagram">Instagram</Capsule>
+            <Rise at={7}>
+              {/* Sans attribut download : iOS ouvre directement la fiche contact, Android télécharge puis propose Contacts. */}
+              <a href={VCARD_PATH} className="nfc-save nfc-press" data-vcard>
+                <CarteIcon name="contact" />
+                <span>Enregistrer le contact</span>
               </a>
             </Rise>
-            <Rise step={4}>
-              <a href={SITE.mapsUrl} className="nfc-tile nfc-find nfc-press">
-                <img {...photo(PHOTOS.lieu)} sizes="(min-width: 480px) 198px, calc(50vw - 22px)" alt="" />
-                <CarteIcon name="pin" />
-                <CarteIcon name="arrow" />
-                <span className="nfc-tile-label">
-                  Nous trouver{" "}
-                  <small>Google Maps</small>
-                </span>
-              </a>
-            </Rise>
-          </div>
+          </nav>
+          <CarteWaves />
+        </div>
 
-          <Rise step={5}>
-            <a href={FORMULES_PATH} className="nfc-offers nfc-press">
-              <span className="nfc-offers-photo">
-                <img {...photo(PHOTOS.box)} sizes="92px" alt="" />
-              </span>
-              <span>Formules &amp; Promotions</span>
-              <CarteIcon name="arrow" />
-            </a>
-          </Rise>
-
-          <Rise step={6}>
-            <ul className="nfc-quick">
-              <li>
-                <a href={`tel:+${SITE.phoneFixeE164}`} className="nfc-press"><span><CarteIcon name="phone" /></span>Appeler</a>
-              </li>
-              <li>
-                <a href={whatsappHref()} className="nfc-press"><span><CarteIcon name="whatsapp" /></span>WhatsApp</a>
-              </li>
-              <li>
-                <a href={SITE.instagram} className="nfc-press"><span><CarteIcon name="instagram" /></span>Instagram</a>
-              </li>
-            </ul>
-          </Rise>
-
-          <Rise step={7}>
-            {/* Sans attribut download : iOS ouvre directement la fiche contact, Android télécharge puis propose Contacts. */}
-            <a href={VCARD_PATH} className="nfc-save nfc-press" data-vcard>
-              <CarteIcon name="contact" />
-              Enregistrer le contact
-            </a>
-          </Rise>
-        </nav>
-
-        <Rise step={8}>
+        <section aria-label="Avis, formules et informations pratiques" className="nfc-suite">
+          <p className="nfc-status" data-status hidden>
+            <span className="nfc-dot" />
+            <span data-status-text />
+          </p>
+          <Capsule at={8} href={REVIEW_URL} icon="star" className="nfc-review">Laisser un avis Google</Capsule>
+          <Capsule at={8} href={FORMULES_PATH} icon="gift" className="nfc-offers">Formules &amp; Promotions</Capsule>
+          <ul className="nfc-quick">
+            <li>
+              <a href={`tel:+${SITE.phoneFixeE164}`} className="nfc-press"><span><CarteIcon name="phone" /></span>Appeler</a>
+            </li>
+            <li className="needs-js">
+              <button type="button" className="nfc-press" data-share aria-label={`Partager ${SITE.nameAccent} Sushi`}><span><CarteIcon name="share" /></span>Partager</button>
+            </li>
+            <li className="needs-js">
+              <button type="button" className="nfc-press" data-qr aria-haspopup="dialog" aria-label="Afficher le QR code"><span><CarteIcon name="qr" /></span>QR code</button>
+            </li>
+          </ul>
           <details className="nfc-hours" data-hours>
             <summary>
               Horaires et adresse
@@ -144,19 +111,16 @@ export function CartePage() {
               </div>
             </div>
           </details>
-          <button type="button" className="nfc-qr-link needs-js" data-qr aria-haspopup="dialog">
-            <CarteIcon name="qr" />
-            Afficher le QR code
-          </button>
-        </Rise>
+        </section>
       </main>
 
-      <CarteIntroStart />
+      {/* Mesure et départ de l'ouverture : après la page, quand la signature a sa place définitive. */}
+      <script dangerouslySetInnerHTML={{ __html: INTRO_START_SCRIPT }} />
 
       <dialog className="nfc-dialog" data-dialog aria-labelledby="nfc-qr-title">
         {/* Reçoit le focus à l'ouverture : pas d'anneau sur « Fermer » après un simple toucher. */}
         <div className="nfc-sheet" tabIndex={-1} autoFocus>
-          <button type="button" className="nfc-round nfc-close nfc-press" data-close aria-label="Fermer">
+          <button type="button" className="nfc-close nfc-press" data-close aria-label="Fermer">
             <CarteIcon name="close" />
           </button>
           <h2 id="nfc-qr-title">Partager {SITE.nameAccent}</h2>

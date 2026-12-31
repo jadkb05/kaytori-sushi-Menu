@@ -1,6 +1,7 @@
 /** Liens et images de la carte NFC (/carte). Coordonnées et horaires : src/config/site.ts. */
 import { EXCEPTIONAL_HOURS } from "../config/exceptionalHours";
 import { SITE } from "../config/site";
+import { MENU_PATH } from "../home/homeContent";
 import { buildSchedule } from "./hours";
 
 /** Adresse définitive, écrite sur les cartes NFC et dans le QR code : ne jamais la changer. */
@@ -16,13 +17,18 @@ export const VCARD_PATH = "/carte/kaytori-sushi.vcf";
 export const QR_SVG_PATH = "/carte/kaytori-qr.svg";
 export const QR_PNG_PATH = "/carte/kaytori-qr.png";
 
-const srcSet = (name: string, widths: number[]) => widths.map((w) => `/carte/${name}-${w}.webp ${w}w`).join(", ");
+/**
+ * « Commander » : le menu, ouvert directement sur les premiers plats à ajouter au panier (ancre de section existante).
+ * « Voir le menu » ouvre la même page depuis le haut. La commande part du panier, comme partout sur le site.
+ */
+export const ORDER_PATH = `${MENU_PATH}#menu-cat-starters`;
 
-/** Images générées par scripts/generate-carte-images.py. */
-export const PHOTOS = {
-  hero: { src: "/carte/hero-800.webp", srcSet: srcSet("hero", [480, 800, 1040, 1290]), width: 1290, height: 829 },
-  lieu: { src: "/carte/lieu-400.webp", srcSet: srcSet("lieu", [260, 400, 640]), width: 640, height: 400 },
-  box: { src: "/carte/box-224.webp", srcSet: srcSet("box", [112, 224, 336]), width: 336, height: 280 },
+/** Plateau détouré, généré par scripts/generate-carte-decor.py. */
+export const PLATTER = {
+  src: "/carte/plateau-800.webp",
+  srcSet: [480, 800, 1180].map((w) => `/carte/plateau-${w}.webp ${w}w`).join(", "),
+  width: 1180,
+  height: 595,
 };
 
 export const schedule = buildSchedule(SITE.hours, EXCEPTIONAL_HOURS);

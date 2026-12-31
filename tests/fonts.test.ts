@@ -12,7 +12,7 @@ describe("polices", () => {
       const html = read(p);
       expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
       const fonts = [...html.matchAll(/as="font"[^>]*href="([^"]*)" crossorigin/g)].map((m) => m[1]);
-      expect(fonts).toHaveLength(2);
+      expect(fonts).toHaveLength(p.startsWith("carte/") ? 1 : 2);
       for (const f of fonts) expect(existsSync(new URL(`..${f}`, import.meta.url))).toBe(true);
     }
     const files = [...css.matchAll(/url\("\.\/([^"]*)"\)/g)].map((m) => m[1]).sort();
