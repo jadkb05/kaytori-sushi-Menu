@@ -12,7 +12,7 @@
  * Retour avec BFCache : la page ressort telle quelle, ce script n'est pas relancé ; pagehide a clos l'ouverture en partant.
  *
  * `when` : dès que la page est visible (onglet ouvert en arrière-plan, préchargement).
- * Le délai de 4,5 s est un secours : quoi qu'il arrive ensuite, le contenu est rendu au client.
+ * Le délai de 3 s est un secours : quoi qu'il arrive ensuite, le contenu est rendu au client.
  */
 export const INTRO_HEAD_SCRIPT =
   `(function(){try{var d=document,r=d.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;` +
@@ -21,7 +21,7 @@ export const INTRO_HEAD_SCRIPT =
   `var i=window.__intro={on:function(){return r.classList.contains("nfc-intro")},` +
   `end:function(){r.classList.remove("nfc-intro","nfc-intro-go");r.classList.add("nfc-intro-done")},` +
   `when:function(f){if(!d.hidden)return f();d.addEventListener("visibilitychange",function v(){if(!d.hidden){d.removeEventListener("visibilitychange",v);f()}})}};` +
-  `addEventListener("pagehide",i.end);i.when(function(){setTimeout(i.end,4500)})}catch(e){}})()`;
+  `addEventListener("pagehide",i.end);i.when(function(){setTimeout(i.end,3000)})}catch(e){}})()`;
 
 /**
  * Juste après la page : mesure la place réelle de la signature dans l'en-tête (principe FLIP), puis lance la séquence.
@@ -30,7 +30,7 @@ export const INTRO_HEAD_SCRIPT =
  */
 export const INTRO_START_SCRIPT =
   `(function(){var i=window.__intro,r=document.documentElement;if(!i)return;try{` +
-  `var l=document.querySelector(".nfc-logo"),T=1150,D=2450,go=0,t;` +
+  `var l=document.querySelector(".nfc-logo"),T=560,D=1300,go=0,t;` +
   `var place=function(){var b=l.getBoundingClientRect();r.style.setProperty("--dy",(innerHeight*.45-b.top-b.height/2).toFixed(2)+"px")};` +
   `var plan=function(d){clearTimeout(t);t=setTimeout(i.end,D-d)};` +
   `var start=function(){if(!go&&i.on())try{place();go=performance.now();r.classList.add("nfc-intro-go");requestAnimationFrame(function(){if(go>0)plan(0)})}catch(e){i.end()}};` +

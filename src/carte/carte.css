@@ -14,91 +14,87 @@
 
 :root {
   --u: calc(min(100vw, 430px) / 390);
-  /* Écran court (barres du navigateur) : la composition remonte pour montrer plus de boutons. */
-  --haut: clamp(-40px, (100svh - 830px) * 0.4, 0px);
+  /* Hauteur visible, barres du navigateur déduites : toute la carte y tient, sans défiler. */
+  --ecran: 100vh;
+  --H: max(var(--ecran), 540px);
+  /* Unité de l'en-tête et de la lanterne : réduite sur un écran court. Boutons : jamais moins de 44 px. */
+  --h: min(var(--u), var(--H) * 0.00125 - 0.065px);
+  --tete: clamp(10px, var(--H) * 0.276 - 160px, 75 * var(--u));
+  --haut: calc(var(--tete) - 75 * var(--h));
+  --bouton: clamp(44px, var(--H) * 0.0563, 48 * var(--u));
+  --ecart: clamp(5px, var(--H) * 0.0235 - 10px, 10 * var(--u));
   --vert: #002719;
   --vert-clair: #00452c;
   --vert-nuit: #00170e;
   --or: #d4af57;
   --champagne: #f2d58a;
   --ivoire: #fff7e8;
-  --filet: rgba(212, 175, 87, 0.3);
-  --doux: #c9d2c4;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
 
+@supports (height: 1svh) { :root { --ecran: 100svh; } }
+
 *, *::before, *::after { box-sizing: border-box; }
-html { background: #00130b; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-html:has(dialog[open]) { overflow: hidden; }
+html { background: #001b0f; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; color: var(--ivoire); font: 400 16px/1.4 "Kaytori Carte", "Noto Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-h1, h2, p, ul, dl, dd { margin: 0; padding: 0; font-weight: inherit; }
-ul { list-style: none; }
+h1, p { margin: 0; padding: 0; font-weight: inherit; }
 img, svg { display: block; }
 a { color: inherit; text-decoration: none; }
-button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-a, button, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-[hidden] { display: none !important; }
+a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--champagne); outline-offset: 3px; }
-.nfc-sheet:focus, [data-quiet]:focus { outline: none; }
 ::selection { background: var(--or); color: var(--vert-nuit); }
 
 .nfc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .nfc-defs { position: absolute; }
 .nfc-icon { flex: none; width: 24px; height: 24px; color: #ecc873; overflow: visible; }
 
-.nfc-card { position: relative; width: 100%; max-width: 430px; min-height: 100vh; min-height: 100svh; margin: 0 auto; background: var(--vert-nuit); overflow: hidden; }
+.nfc-card { position: relative; width: 100%; max-width: 430px; margin: 0 auto; overflow: hidden; }
 
 /* ---------- Premier écran ---------- */
 .nfc-scene {
   position: relative; isolation: isolate; overflow: hidden;
-  min-height: calc(852 * var(--u) + var(--haut));
-  padding: calc(75 * var(--u) + var(--haut)) max(calc(35 * var(--u)), env(safe-area-inset-right)) calc(43 * var(--u)) max(calc(35 * var(--u)), env(safe-area-inset-left));
+  display: flex; flex-direction: column; height: var(--H);
+  padding: var(--tete) max(calc(35 * var(--u)), env(safe-area-inset-right)) max(clamp(6px, var(--H) * 0.19 - 119px, 43 * var(--u)), env(safe-area-inset-bottom)) max(calc(35 * var(--u)), env(safe-area-inset-left));
   background:
     radial-gradient(ellipse 75% 26% at 54% 15%, rgba(0, 66, 40, 0.5), transparent),
     radial-gradient(ellipse 62% 30% at 50% 72%, rgba(0, 58, 34, 0.42), transparent),
     linear-gradient(90deg, rgba(0, 10, 5, 0.4), transparent 22%, transparent 78%, rgba(0, 10, 5, 0.4)),
     linear-gradient(180deg, #002418 0%, #001f12 42%, #001b0f 100%);
 }
-/* Washi : grain très léger, qui évite aussi les paliers visibles du dégradé. */
-.nfc-scene::before {
-  content: ""; position: absolute; z-index: -3; inset: 0; opacity: 0.13;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.11 .34' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .72 .2 0 0 0 -.065'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23w)'/%3E%3C/svg%3E") 0 0 / 220px 220px;
-}
-
 .nfc-decor { position: absolute; z-index: -2; inset: 0; pointer-events: none; }
 .nfc-decor > *, .nfc-ondes { position: absolute; }
-.nfc-lueur { left: calc(-105 * var(--u)); top: calc(-60 * var(--u) + var(--haut)); width: calc(300 * var(--u)); height: calc(350 * var(--u)); background: radial-gradient(closest-side, rgba(246, 170, 58, 0.5), rgba(196, 118, 28, 0.24) 38%, rgba(120, 72, 14, 0.09) 68%, transparent); }
-.nfc-lanterne { left: calc(5 * var(--u)); top: var(--haut); width: calc(80 * var(--u)); height: auto; }
-.nfc-sakura { right: 0; top: 0; width: calc(134 * var(--u)); height: auto; }
-.nfc-bambou-droite { right: calc(-60 * var(--u)); top: calc(188 * var(--u) + var(--haut)); width: calc(140 * var(--u)); height: auto; transform: scaleX(-1) rotate(4deg); }
-.nfc-bambou-haut { right: calc(-78 * var(--u)); top: calc(176 * var(--u) + var(--haut)); width: calc(120 * var(--u)); height: auto; transform: rotate(18deg); }
-.nfc-bambou-gauche { left: calc(-62 * var(--u)); top: calc(212 * var(--u) + var(--haut)); width: calc(142 * var(--u)); height: auto; transform: rotate(-18deg); }
-.nfc-bambou-bas { left: calc(-64 * var(--u)); top: calc(246 * var(--u) + var(--haut)); width: calc(142 * var(--u)); height: auto; transform: rotate(10deg); }
-.nfc-ondes-gauche { left: 0; top: calc(292 * var(--u) + var(--haut)); width: calc(172 * var(--u)); opacity: 0.72; -webkit-mask: radial-gradient(ellipse 100% 78% at 8% 22%, #000 45%, transparent 94%); mask: radial-gradient(ellipse 100% 78% at 8% 22%, #000 45%, transparent 94%); }
-.nfc-ondes-droite { right: 0; top: calc(176 * var(--u) + var(--haut)); width: calc(54 * var(--u)); opacity: 0.5; -webkit-mask: linear-gradient(#000 20%, transparent 92%); mask: linear-gradient(#000 20%, transparent 92%); }
-.nfc-ondes-bas-gauche, .nfc-ondes-bas-droite { z-index: -1; bottom: 0; width: calc(153 * var(--u)); }
+.nfc-lueur { left: calc(-105 * var(--h)); top: calc(-60 * var(--h) + var(--haut)); width: calc(300 * var(--h)); height: calc(350 * var(--h)); background: radial-gradient(closest-side, rgba(246, 170, 58, 0.5), rgba(196, 118, 28, 0.24) 38%, rgba(120, 72, 14, 0.09) 68%, transparent); }
+.nfc-lanterne { left: calc(5 * var(--h)); top: var(--haut); width: calc(80 * var(--h)); height: auto; }
+.nfc-sakura { right: 0; top: 0; width: calc(134 * var(--h)); height: auto; }
+.nfc-bambou-droite { right: calc(-60 * var(--h)); top: calc(188 * var(--h) + var(--haut)); width: calc(140 * var(--h)); height: auto; transform: scaleX(-1) rotate(4deg); }
+.nfc-bambou-haut { right: calc(-78 * var(--h)); top: calc(176 * var(--h) + var(--haut)); width: calc(120 * var(--h)); height: auto; transform: rotate(18deg); }
+.nfc-bambou-gauche { left: calc(-62 * var(--h)); top: calc(212 * var(--h) + var(--haut)); width: calc(142 * var(--h)); height: auto; transform: rotate(-18deg); }
+.nfc-bambou-bas { left: calc(-64 * var(--h)); top: calc(246 * var(--h) + var(--haut)); width: calc(142 * var(--h)); height: auto; transform: rotate(10deg); }
+.nfc-ondes-gauche { left: 0; top: calc(292 * var(--h) + var(--haut)); width: calc(172 * var(--u)); opacity: 0.72; -webkit-mask: radial-gradient(ellipse 100% 78% at 8% 22%, #000 45%, transparent 94%); mask: radial-gradient(ellipse 100% 78% at 8% 22%, #000 45%, transparent 94%); }
+.nfc-ondes-droite { right: 0; top: calc(176 * var(--h) + var(--haut)); width: calc(54 * var(--h)); opacity: 0.5; -webkit-mask: linear-gradient(#000 20%, transparent 92%); mask: linear-gradient(#000 20%, transparent 92%); }
+.nfc-ondes-bas-gauche, .nfc-ondes-bas-droite { z-index: -1; bottom: 0; width: clamp(80 * var(--u), var(--H) * 0.3 - 103px, 153 * var(--u)); }
 .nfc-ondes-bas-gauche { left: 0; }
 .nfc-ondes-bas-droite { right: 0; }
 
 /* En-tête */
-.nfc-header { text-align: center; }
-.nfc-logo { display: block; width: calc(271 * var(--u)); margin: 0 auto; }
+.nfc-header { flex: none; text-align: center; }
+.nfc-logo { display: block; width: calc(271 * var(--h)); margin: 0 auto; }
 .nfc-marque { width: 100%; height: auto; overflow: visible; }
-.nfc-tagline { margin-top: calc(9 * var(--u)); font-size: calc(20.5 * var(--u)); line-height: calc(27 * var(--u)); letter-spacing: 0.035em; }
-.nfc-ville { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); margin-top: calc(9 * var(--u)); color: #e9cb7c; font-size: calc(20.5 * var(--u)); line-height: calc(28 * var(--u)); letter-spacing: 0.02em; }
-.nfc-ville::before, .nfc-ville::after { content: ""; width: calc(40 * var(--u)); height: 1px; background: var(--or); }
+.nfc-tagline { margin-top: calc(9 * var(--h)); font-size: calc(20.5 * var(--h)); line-height: calc(27 * var(--h)); letter-spacing: 0.035em; }
+.nfc-ville { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--h)); margin-top: calc(9 * var(--h)); color: #e9cb7c; font-size: calc(20.5 * var(--h)); line-height: calc(28 * var(--h)); letter-spacing: 0.02em; }
+.nfc-ville::before, .nfc-ville::after { content: ""; width: calc(40 * var(--h)); height: 1px; background: var(--or); }
 
-/* Plateau : la photo, sans cadre, posée dans le décor ; le bas de l'ardoise se fond dans le vert. */
-.nfc-plateau { position: relative; margin: calc(-11 * var(--u)) calc(-35 * var(--u)) 0; }
-.nfc-plateau img { width: 100%; height: auto; transform: rotate(-1.6deg) scale(1.035); transform-origin: 50% 88%; -webkit-mask: linear-gradient(#000 90%, transparent 99.5%); mask: linear-gradient(#000 90%, transparent 99.5%); }
+/* Plateau : la photo, sans cadre, posée dans le décor. Écran court : le bas de l'ardoise glisse derrière le premier bouton. */
+.nfc-plateau { --large: min(390 * var(--u), var(--H) * 0.6 - 10px); position: relative; flex: 0 1 calc(var(--large) * 0.504); min-height: 0; margin: calc(-11 * var(--h)) calc(-35 * var(--u)) 0; }
+.nfc-plateau img { width: var(--large); height: auto; margin: 0 auto; transform: rotate(-1.6deg) scale(1.035); transform-origin: 50% 88%; -webkit-mask: linear-gradient(#000 90%, transparent 99.5%); mask: linear-gradient(#000 90%, transparent 99.5%); }
 
 /* Boutons capsule */
-.nfc-actions { position: relative; display: grid; gap: calc(10 * var(--u)); }
+.nfc-actions { position: relative; flex: none; display: grid; gap: var(--ecart); }
 .nfc-press { transition: transform 0.2s var(--ease), filter 0.2s ease, border-color 0.2s ease, background-color 0.2s ease; }
 .nfc-press:active { transform: scale(0.975); filter: brightness(1.14); transition-duration: 0.08s; }
 .nfc-capsule {
-  position: relative; display: flex; align-items: center; justify-content: center; height: max(46px, calc(48 * var(--u)));
+  position: relative; display: flex; align-items: center; justify-content: center; height: var(--bouton);
   padding-left: 19%; border: 1.25px solid #c9a654; border-radius: 999px; overflow: hidden;
   background: linear-gradient(180deg, #00331f 0%, #002616 55%, #001f12 100%);
   box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.07), 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 10, 6, 0.42);
@@ -114,88 +110,42 @@ a, button, summary { -webkit-tap-highlight-color: transparent; touch-action: man
 .nfc-gold .nfc-icon { color: inherit; width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
 .nfc-gold:active { filter: brightness(1.05); }
 /* Reflet doré : un seul passage. */
-.nfc-gold::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%); background: linear-gradient(105deg, transparent 36%, rgba(255, 252, 232, 0.72) 50%, transparent 64%); animation: nfc-sheen 1.1s ease-in-out 0.9s; }
+.nfc-gold::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%); background: linear-gradient(105deg, transparent 36%, rgba(255, 252, 232, 0.72) 50%, transparent 64%); animation: nfc-sheen 0.8s ease-in-out 0.7s; }
 
-.nfc-save { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(9 * var(--u)); min-height: max(46px, calc(48 * var(--u))); margin-top: calc(1 * var(--u)); font-size: calc(17 * var(--u)); white-space: nowrap; }
+.nfc-save { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(9 * var(--u)); height: var(--bouton); font-size: calc(17 * var(--u)); white-space: nowrap; }
 .nfc-save .nfc-icon { width: calc(27 * var(--u)); height: calc(27 * var(--u)); }
 .nfc-save::before, .nfc-save::after { content: ""; position: absolute; top: 50%; width: calc(37 * var(--u)); height: 1px; background: linear-gradient(90deg, transparent, var(--or) 30%, var(--or)); }
 .nfc-save::before { left: 0; }
 .nfc-save::after { right: 0; transform: scaleX(-1); }
 
-/* ---------- Suite : avis, formules, contact, horaires ---------- */
-.nfc-suite { position: relative; display: grid; gap: calc(10 * var(--u)); padding: calc(20 * var(--u)) max(calc(35 * var(--u)), env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) max(calc(35 * var(--u)), env(safe-area-inset-left)); background: linear-gradient(#00180e, #00130b); }
-.nfc-suite::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, #8a6a2c, #e2bd66 50%, #8a6a2c); }
-.nfc-suite .nfc-capsule { padding-left: 15%; font-size: calc(17 * var(--u)); font-weight: 500; border-color: rgba(201, 166, 84, 0.62); }
-.nfc-suite .nfc-capsule .nfc-icon { left: 13%; width: calc(25 * var(--u)); height: calc(25 * var(--u)); }
-.nfc-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 2px; color: var(--doux); font-size: 0.9375rem; line-height: 1.3; }
-.nfc-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #e0705c; }
-[data-open="true"] .nfc-dot { background: #58c98f; }
-
-.nfc-quick { display: flex; justify-content: space-around; padding: 8px 0 2px; }
-.nfc-quick :is(a, button) { display: grid; justify-items: center; gap: 6px; min-width: 76px; padding: 2px 0; font-size: 0.875rem; border-radius: 14px; }
-.nfc-quick :is(a, button) > span { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid rgba(201, 166, 84, 0.62); border-radius: 50%; background: #002616; }
-
-.nfc-hours { border-top: 1px solid var(--filet); margin-top: 4px; }
-.nfc-hours summary { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; font-size: 0.9375rem; cursor: pointer; list-style: none; border-radius: 14px; }
-.nfc-hours summary::-webkit-details-marker { display: none; }
-.nfc-icon-chevron { width: 18px; height: 18px; transition: transform 0.26s var(--ease); }
-.nfc-hours[open]:not(.is-closing) .nfc-icon-chevron { transform: rotate(180deg); }
-.nfc-fold { display: grid; }
-.is-animated .nfc-fold { grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.26s var(--ease), opacity 0.2s ease; }
-.is-animated.is-open .nfc-fold { grid-template-rows: 1fr; opacity: 1; }
-.nfc-fold-inner { overflow: hidden; min-height: 0; font-size: 0.9375rem; }
-.nfc-now { padding: 2px 4px 10px; text-align: center; color: var(--doux); }
-.nfc-hours dl > div { display: flex; justify-content: space-between; padding: 11px 4px; border-top: 1px solid var(--filet); }
-.nfc-hours dd { font-variant-numeric: tabular-nums; }
-.nfc-hours [data-today] { font-weight: 600; color: var(--champagne); }
-.nfc-hours address { padding: 11px 4px 0; border-top: 1px solid var(--filet); font-style: normal; }
-.nfc-hours address a { display: block; padding: 4px 0; text-decoration: underline; text-decoration-color: var(--or); text-underline-offset: 4px; }
-
-/* ---------- Fenêtre QR code ---------- */
-.nfc-dialog { width: 100%; max-width: 430px; max-height: 100%; margin: auto auto 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
-.nfc-dialog::backdrop { background: rgba(0, 10, 6, 0.72); animation: nfc-fade 0.26s ease both; }
-.nfc-sheet { position: relative; max-height: 100vh; max-height: 100dvh; overflow-y: auto; padding: 26px 20px calc(18px + env(safe-area-inset-bottom)); border: 1px solid rgba(212, 175, 87, 0.55); border-bottom: 0; border-radius: 26px 26px 0 0; background: radial-gradient(ellipse 80% 50% at 50% 30%, #00402a, transparent), #002217; text-align: center; animation: nfc-sheet-in 0.36s var(--ease) both; }
-.nfc-dialog.is-closing .nfc-sheet { animation: nfc-sheet-out 0.2s ease-in both; }
-.nfc-dialog.is-closing::backdrop { animation: nfc-fade 0.2s ease reverse both; }
-.nfc-sheet h2 { padding: 0 44px; color: var(--champagne); font-size: 1.375rem; font-weight: 600; line-height: 1.2; }
-.nfc-sheet h2 + p { margin: 6px auto 0; max-width: 17em; color: var(--doux); font-size: 0.9375rem; }
-.nfc-close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid var(--filet); border-radius: 50%; }
-.nfc-qr { width: min(240px, 62vw); height: auto; aspect-ratio: 1; margin: 18px auto 12px; border: 1px solid var(--or); border-radius: 20px; background: #fff; }
-.nfc-url { user-select: all; -webkit-user-select: all; font-weight: 500; }
-.nfc-copy { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 16px; padding: 0 16px; border-radius: 999px; background: linear-gradient(180deg, #eecb74, #dcb053 52%, #c4933a); color: #06210f; font-weight: 600; }
-.nfc-copy .nfc-icon { color: inherit; }
-.nfc-copy[data-done] { background: var(--champagne); }
-.nfc-downloads { margin-top: 6px; color: var(--doux); font-size: 0.875rem; }
-.nfc-downloads a { display: inline-block; padding: 13px 8px; color: var(--champagne); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
-
 /* ---------- Mouvement : transform et opacité ; entrée simple si l'ouverture n'a pas pu être décidée ---------- */
-.nfc-rise { animation: nfc-rise 0.38s var(--ease) calc(var(--step) * 40ms) backwards; }
+.nfc-rise { animation: nfc-rise 0.3s var(--ease) calc(var(--step) * 30ms) backwards; }
 
 @keyframes nfc-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes nfc-sheen { to { transform: translateX(120%); } }
 @keyframes nfc-fade { from { opacity: 0; } }
-@keyframes nfc-sheet-in { from { opacity: 0.3; transform: translateY(40px); } }
-@keyframes nfc-sheet-out { to { opacity: 0; transform: translateY(28px); } }
 
 /* Survol : souris seulement, donc jamais « collé » après un toucher. */
 @media (hover: hover) and (pointer: fine) {
   .nfc-capsule:hover:not(:active) { transform: translateY(-1px); filter: brightness(1.12); }
   .nfc-gold:hover:not(:active) { filter: brightness(1.05); }
-  .nfc-quick :is(a, button):hover > span, .nfc-close:hover { border-color: var(--champagne); }
-  .nfc-save:hover, .nfc-hours summary:hover { color: var(--champagne); }
+  .nfc-save:hover { color: var(--champagne); }
 }
 
-/* Tablette et ordinateur : la carte, centrée sur le même vert. */
+/* Écran court et assez large : le plateau n'atteint plus les bords, l'ardoise s'y fond. */
+@media (max-height: 640px) and (min-width: 345px) and (max-width: 559px) {
+  .nfc-plateau img { -webkit-mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(#000 90%, transparent 99.5%); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent), linear-gradient(#000 90%, transparent 99.5%); mask-composite: intersect; }
+}
+
+/* Tablette et ordinateur : la carte entière, centrée sur le même vert. */
 @media (min-width: 560px) {
-  :root { --haut: 0px; }
+  :root { --H: clamp(620px, var(--ecran) - 40px, 940px); }
   html { background: radial-gradient(ellipse 60vw 80vh at 50% 40%, #00331f, #00130b) fixed #00130b; }
-  body { padding: 32px 0; }
-  .nfc-card { min-height: 0; border-radius: 34px; box-shadow: 0 0 0 1px rgba(212, 175, 87, 0.5), 0 40px 90px -30px rgba(0, 0, 0, 0.75); }
-  .nfc-dialog { max-width: 400px; margin: auto; }
-  .nfc-sheet { border-bottom: 1px solid rgba(212, 175, 87, 0.55); border-radius: 26px; padding-bottom: 14px; }
+  body { display: grid; align-items: center; min-height: var(--ecran); padding: 20px 0; }
+  .nfc-card { border-radius: 34px; box-shadow: 0 0 0 1px rgba(212, 175, 87, 0.5), 0 40px 90px -30px rgba(0, 0, 0, 0.75); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
   .nfc-press:active { transform: none; }
 }

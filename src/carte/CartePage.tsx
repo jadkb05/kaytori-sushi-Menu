@@ -1,11 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { SITE, whatsappHref } from "../config/site";
-import { FORMULES_PATH, MENU_PATH } from "../home/homeContent";
+import { MENU_PATH } from "../home/homeContent";
 import { CarteBrand, CarteDecor, CarteDefs, CarteWaves } from "./CarteDecor";
 import { CarteIcon } from "./CarteIcons";
 import { INTRO_START_SCRIPT } from "./intro";
-import { CARTE_URL, ORDER_PATH, PLATTER, QR_PNG_PATH, QR_SVG_PATH, REVIEW_URL, VCARD_PATH, schedule } from "./carteContent";
-import { parseDays } from "./hours";
+import { ORDER_PATH, PLATTER, VCARD_PATH } from "./carteContent";
 
 /** Bloc de l'entrée en scène ; `step` : rang d'apparition. */
 const step = (n: number) => ({ "--step": n }) as CSSProperties;
@@ -24,12 +23,11 @@ const Capsule = ({ at, href, icon, className = "", children }: { at: number; hre
 );
 
 /**
- * Carte de visite digitale (/carte), ouverte par les cartes NFC et le QR code. Direction « Japanese Luxury » (M07) :
- * le premier écran reproduit la maquette du client ; avis, formules, appel, partage, QR code et horaires suivent dessous.
+ * Carte de visite digitale (/carte), ouverte par les cartes NFC et le QR code. Direction « Japanese Luxury » (M07),
+ * d'après la maquette du client.
  * Tous les liens s'ouvrent dans le même onglet, y compris vers Google, WhatsApp et Instagram : le bouton Retour du
  * téléphone ramène ainsi toujours ici (un nouvel onglet n'a pas d'historique, Retour n'y mène nulle part).
- * Composant statique : rendu au build seulement. React n'est pas envoyé au téléphone, main.ts (quelques Ko)
- * ajoute le statut d'ouverture, le partage, la fenêtre du QR code et l'animation des horaires.
+ * Composant statique : rendu au build seulement. React n'est pas envoyé au téléphone.
  */
 export function CartePage() {
   return (
@@ -69,76 +67,10 @@ export function CartePage() {
           </nav>
           <CarteWaves />
         </div>
-
-        <section aria-label="Avis, formules et informations pratiques" className="nfc-suite">
-          <p className="nfc-status" data-status hidden>
-            <span className="nfc-dot" />
-            <span data-status-text />
-          </p>
-          <Capsule at={8} href={REVIEW_URL} icon="star" className="nfc-review">Laisser un avis Google</Capsule>
-          <Capsule at={8} href={FORMULES_PATH} icon="gift" className="nfc-offers">Formules &amp; Promotions</Capsule>
-          <ul className="nfc-quick">
-            <li>
-              <a href={`tel:+${SITE.phoneFixeE164}`} className="nfc-press"><span><CarteIcon name="phone" /></span>Appeler</a>
-            </li>
-            <li className="needs-js">
-              <button type="button" className="nfc-press" data-share aria-label={`Partager ${SITE.nameAccent} Sushi`}><span><CarteIcon name="share" /></span>Partager</button>
-            </li>
-            <li className="needs-js">
-              <button type="button" className="nfc-press" data-qr aria-haspopup="dialog" aria-label="Afficher le QR code"><span><CarteIcon name="qr" /></span>QR code</button>
-            </li>
-          </ul>
-          <details className="nfc-hours" data-hours>
-            <summary>
-              Horaires et adresse
-              <CarteIcon name="chevron" />
-            </summary>
-            <div className="nfc-fold">
-              <div className="nfc-fold-inner">
-                <p className="nfc-now" data-now hidden />
-                <dl>
-                  {SITE.hours.map(({ days, range }) => (
-                    <div key={days} data-days={parseDays(days).join(" ")}>
-                      <dt>{days}</dt>
-                      <dd>{range}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <address>
-                  <a href={SITE.mapsUrl}>{SITE.address}</a>
-                  <a href={`tel:+${SITE.phoneFixeE164}`}>{SITE.phoneFixeDisplay}</a>
-                </address>
-              </div>
-            </div>
-          </details>
-        </section>
       </main>
 
       {/* Mesure et départ de l'ouverture : après la page, quand la signature a sa place définitive. */}
       <script dangerouslySetInnerHTML={{ __html: INTRO_START_SCRIPT }} />
-
-      <dialog className="nfc-dialog" data-dialog aria-labelledby="nfc-qr-title">
-        {/* Reçoit le focus à l'ouverture : pas d'anneau sur « Fermer » après un simple toucher. */}
-        <div className="nfc-sheet" tabIndex={-1} autoFocus>
-          <button type="button" className="nfc-close nfc-press" data-close aria-label="Fermer">
-            <CarteIcon name="close" />
-          </button>
-          <h2 id="nfc-qr-title">Partager {SITE.nameAccent}</h2>
-          <p>Scannez ce code avec l’appareil photo d’un téléphone.</p>
-          <img src={QR_SVG_PATH} alt={`QR code vers ${CARTE_URL}`} width={240} height={240} loading="lazy" className="nfc-qr" />
-          <p className="nfc-url">{CARTE_URL.replace("https://", "")}</p>
-          <button type="button" className="nfc-copy nfc-press" data-copy>
-            <CarteIcon name="link" />
-            <span data-copy-label>Copier le lien</span>
-          </button>
-          <p className="nfc-sr" role="status" data-copy-status />
-          <p className="nfc-downloads">
-            Télécharger <a href={QR_PNG_PATH} download="kaytori-qr.png">PNG</a> <a href={QR_SVG_PATH} download="kaytori-qr.svg">SVG</a>
-          </p>
-        </div>
-      </dialog>
-
-      <script type="application/json" id="carte-schedule" dangerouslySetInnerHTML={{ __html: JSON.stringify(schedule).replace(/</g, "\\u003c") }} />
     </>
   );
 }

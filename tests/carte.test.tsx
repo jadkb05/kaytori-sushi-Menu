@@ -1,14 +1,12 @@
-/** /carte (carte NFC) : horaires aux heures limites, fiche contact, QR code, <head>, isolation des autres pages. */
+/** /carte (carte NFC) : fiche contact, QR code, <head>, isolation des autres pages. */
 import { existsSync, readFileSync } from "node:fs";
 import jsQR from "jsqr";
 import { describe, expect, it } from "vitest";
 import { GLYPH, NAME } from "../src/carte/carteArt";
-import { CARTE_URL, ORDER_PATH, PLATTER, REVIEW_URL, schedule } from "../src/carte/carteContent";
-import { CASABLANCA_UTC_OFFSET, TIME_ZONE, buildSchedule, parseDays, parseRange, parseWeek, statusAt, type ExceptionalHours } from "../src/carte/hours";
+import { CARTE_URL, ORDER_PATH, PLATTER } from "../src/carte/carteContent";
 import { INTRO_HEAD_SCRIPT, INTRO_START_SCRIPT } from "../src/carte/intro";
 import { qrSvg } from "../src/carte/qr";
 import { buildVcard } from "../src/carte/vcard";
-import { EXCEPTIONAL_HOURS } from "../src/config/exceptionalHours";
 import { SITE, whatsappHref } from "../src/config/site";
 import { getMenu } from "../src/data/menuSource";
 import { menuForPage } from "../src/data/menuPages";
@@ -21,80 +19,6 @@ const file = (p: string) => new URL(`../${p}`, import.meta.url);
 const read = (p: string) => readFileSync(file(p), "utf8");
 const template = read("carte/index.html");
 const html = renderPages().find((p) => p.file === "carte/index.html")!.html;
-
-/** Instant UTC d'une heure de Casablanca (UTC+0 permanent depuis le 20/09/2026). */
-const casa = (iso: string) => new Date(`${iso}Z`);
-const say = (iso: string, s = schedule) => {
-  const r = statusAt(s, casa(iso));
-  return `${r.state}, ${r.detail}`;
-};
-
-describe("horaires", () => {
-  it.each([
-    // 28/12/2026 : lundi.
-    ["2026-12-28T11:59:59", "Fermé, ouvre à 12h"],
-    ["2026-12-28T12:00:00", "Ouvert, jusqu’à 23h"],
-    ["2026-12-28T22:59:59", "Ouvert, jusqu’à 23h"],
-    ["2026-12-28T23:00:00", "Fermé, ouvre demain à 12h"],
-    ["2026-12-31T23:30:00", "Fermé, ouvre demain à 12h"],
-    ["2027-01-01T23:59:59", "Ouvert, jusqu’à minuit"],
-    ["2027-01-02T00:00:00", "Fermé, ouvre à 12h"],
-    ["2027-01-03T23:59:00", "Ouvert, jusqu’à minuit"],
-    ["2027-01-04T00:00:00", "Fermé, ouvre à 12h"],
-  ])("%s → %s", (at, expected) => expect(say(at)).toBe(expected));
-
-  it("heure légale de Casablanca : identique à la base des fuseaux sur les 400 prochains jours", () => {
-    for (let day = 0; day < 400; day++) {
-      const at = new Date(Date.now() + day * 86_400_000);
-      const zone = new Intl.DateTimeFormat("en", { timeZone: TIME_ZONE, timeZoneName: "longOffset" }).formatToParts(at).find((p) => p.type === "timeZoneName")!.value;
-      const [, sign = "+", h = "0", m = "0"] = zone.match(/GMT(?:([+-])(\d+):(\d+))?/)!;
-      expect(Number(`${sign}1`) * (Number(h) * 60 + Number(m)), at.toISOString()).toBe(CASABLANCA_UTC_OFFSET);
-    }
-  });
-
-  it("fermeture après minuit : le service de la veille continue, puis se termine", () => {
-    const late = buildSchedule([{ days: "Lundi – Dimanche", range: "18h30–02h" }], []);
-    expect(say("2026-12-29T01:59:00", late)).toBe("Ouvert, jusqu’à 2h");
-    expect(statusAt(late, casa("2026-12-29T01:59:00")).weekday).toBe(0);
-    expect(say("2026-12-29T02:00:00", late)).toBe("Fermé, ouvre à 18h30");
-  });
-
-  it("fermetures et horaires exceptionnels", () => {
-    const ex: ExceptionalHours[] = [
-      { from: "2027-01-01", to: "2027-01-02", range: null, label: "Fermeture annuelle" },
-      { from: "2027-01-03", to: "2027-01-03", range: "18h–23h", label: "Soir seulement" },
-    ];
-    const s = buildSchedule(SITE.hours, ex);
-    expect(say("2027-01-01T13:00:00", s)).toBe("Fermé, ouvre dimanche à 18h");
-    expect(statusAt(s, casa("2027-01-01T13:00:00")).exception).toBe("Fermeture annuelle");
-    expect(say("2027-01-03T13:00:00", s)).toBe("Fermé, ouvre à 18h");
-    const long = buildSchedule(SITE.hours, [{ from: "2027-01-01", to: "2027-01-31", range: null, label: "Travaux" }]);
-    expect(say("2027-01-02T13:00:00", long)).toBe("Fermé, ouvre le 1er février à 12h");
-    const always = buildSchedule(SITE.hours, [{ from: "2027-01-01", to: "2028-01-31", range: null, label: "Travaux" }]);
-    expect(statusAt(always, casa("2027-01-02T13:00:00")).detail).toBe("");
-  });
-
-  it("SITE.hours et exceptionalHours.ts sont lisibles ; une écriture inconnue arrête le build", () => {
-    expect(parseWeek(SITE.hours).every(Boolean)).toBe(true);
-    for (const e of EXCEPTIONAL_HOURS) {
-      expect(e.from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(e.to >= e.from).toBe(true);
-    }
-    expect(() => parseRange("midi à 23h")).toThrow();
-    expect(() => parseRange("25h–26h")).toThrow();
-    expect(() => parseDays("Lundi et mardi")).toThrow();
-    expect(() => parseWeek([...SITE.hours, SITE.hours[0]])).toThrow();
-  });
-
-  it("mêmes horaires que les données structurées de l'accueil", () => {
-    const jsonLd = JSON.parse(read("index.html").match(/ld\+json">([\s\S]*?)<\/script>/)![1])["@graph"][0].openingHoursSpecification as { dayOfWeek: string[]; opens: string; closes: string }[];
-    const names = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    names.forEach((n, i) => {
-      const s = jsonLd.find((x) => x.dayOfWeek.includes(n))!;
-      expect(schedule.week[i]).toEqual(parseRange(`${s.opens.replace(":", "h")}–${s.closes.replace(":", "h")}`));
-    });
-  });
-});
 
 describe("fiche contact", () => {
   const vcf = read("public/carte/kaytori-sushi.vcf");
@@ -152,36 +76,15 @@ describe("page prérendue", () => {
     expect(link(ORDER_PATH)).toHaveLength(1);
     const menu = menuForPage(getMenu(), "menu");
     expect(resolveMenuDeepLink(ORDER_PATH.split("#")[1], menu)).toBe(menu.categories[0]);
-    expect(link("/formules")).toHaveLength(1);
-    expect(link(REVIEW_URL)).toHaveLength(1);
     expect(link(SITE.mapsUrl).length).toBeGreaterThan(0);
     expect(link(SITE.instagram)).toHaveLength(1);
     expect(link(whatsappHref())).toHaveLength(1);
-    expect(link(`tel:+${SITE.phoneFixeE164}`).length).toBeGreaterThan(0);
     expect(link("/carte/kaytori-sushi.vcf")).toHaveLength(1);
-  });
-
-  it("lien d'avis : même fiche Google que le lien Maps du restaurant", () => {
-    const cid = Buffer.from(REVIEW_URL.match(/\/r\/([\w-]+)\/review$/)![1], "base64url").readBigUInt64LE(1);
-    expect(SITE.googleReviewsUrl).toContain(`:0x${cid.toString(16)}!`);
-  });
-
-  it("ordre des boutons de la maquette, puis les autres fonctions", () => {
-    const names = ["Voir le menu", "Commander", "WhatsApp", "Nous trouver", "Instagram", "Enregistrer le contact", "Laisser un avis Google", "Formules &amp; Promotions", "Appeler", "Partager", "QR code", "Horaires et adresse"];
-    const at = names.map((n) => html.indexOf(n, html.indexOf("<nav")));
-    expect(at.every((x, i) => x > (at[i - 1] ?? 0))).toBe(true);
   });
 
   it("tous les liens dans le même onglet (Retour ramène à la carte), jamais d'adresse http ni de préversion", () => {
     for (const a of links) expect(a).not.toMatch(/target=|href="http:/);
     expect(html + template).not.toMatch(/vercel\.app|localhost/);
-  });
-
-  it("lisible sans JavaScript : horaires, adresse, téléphone ; aucune note ni avis inventés", () => {
-    for (const { days, range } of SITE.hours) expect(html).toContain(`<dt>${days}</dt><dd>${range}</dd>`);
-    expect(html).toContain(SITE.address);
-    expect(html).toContain(SITE.phoneFixeDisplay);
-    expect(html).not.toMatch(/étoiles|\d[.,]\d\s*\/\s*5|\d+ avis/);
   });
 
   it("images : fichiers présents, dimensions déclarées", () => {
@@ -244,7 +147,7 @@ describe("référencement et partage", () => {
   });
 
   it("feuille de style indépendante : aucune classe Tailwind, rien d'importé par les autres pages", () => {
-    for (const [, c] of html.matchAll(/class="([^"]*)"/g)) for (const name of c.split(" ")) expect(name).toMatch(/^(nfc-|needs-js$)/);
+    for (const [, c] of html.matchAll(/class="([^"]*)"/g)) for (const name of c.split(" ")) expect(name).toMatch(/^nfc-/);
     expect(read("src/index.css")).not.toContain("nfc-");
   });
 });

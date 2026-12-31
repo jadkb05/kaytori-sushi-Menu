@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Kaytôri Sushi Casablanca — Commander, avis, accès</title>
+    <title>Kaytôri Sushi Casablanca — Menu, commande, accès</title>
     <meta
       name="description"
-      content="Commandez en ligne, laissez un avis, trouvez le restaurant et enregistrez ses coordonnées : Kaytôri Sushi, quartier Californie à Casablanca."
+      content="Consultez le menu, commandez en ligne, trouvez le restaurant et enregistrez ses coordonnées : Kaytôri Sushi, quartier Californie à Casablanca."
     />
     <!-- Page utilitaire (cartes NFC, QR code) : hors de Google et du sitemap pour ne pas concurrencer / et /menu. -->
     <meta name="robots" content="noindex, follow" />
@@ -19,7 +19,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Kaytôri Sushi" />
     <meta property="og:title" content="Kaytôri Sushi — Sushi, Wok &amp; Thaï à Casablanca" />
-    <meta property="og:description" content="Commander en ligne, nous trouver, nous appeler : tout Kaytôri au même endroit." />
+    <meta property="og:description" content="Menu, commande en ligne, WhatsApp, accès : tout Kaytôri au même endroit." />
     <meta property="og:url" content="https://www.kaytori.com/carte" />
     <meta property="og:image" content="https://www.kaytori.com/og/kaytori-carte-1200x630.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
@@ -29,16 +29,15 @@
     <meta property="og:locale" content="fr_MA" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Kaytôri Sushi — Sushi, Wok &amp; Thaï à Casablanca" />
-    <meta name="twitter:description" content="Commander en ligne, nous trouver, nous appeler : tout Kaytôri au même endroit." />
+    <meta name="twitter:description" content="Menu, commande en ligne, WhatsApp, accès : tout Kaytôri au même endroit." />
     <meta name="twitter:image" content="https://www.kaytori.com/og/kaytori-carte-1200x630.jpg" />
     <meta name="twitter:image:alt" content="Kaytôri Sushi, Casablanca : logo du restaurant et plateau de sushis" />
     <!-- Seule police de la page (textes ; « KAYTÔRI » est un tracé), servie par le site. -->
     <link rel="preload" as="font" type="font/woff2" href="/src/carte/carte-sans.woff2" crossorigin />
     <link rel="stylesheet" href="/src/carte/carte.css" />
-    <noscript><style>.needs-js { display: none !important }</style></noscript>
-    <!-- Chrome/Android : /menu ou /formules demandé dès que le doigt touche le bouton. -->
+    <!-- Chrome/Android : /menu demandé dès que le doigt touche le bouton. -->
     <script type="speculationrules">
-      { "prefetch": [{ "source": "list", "urls": ["/menu", "/formules"], "eagerness": "moderate" }] }
+      { "prefetch": [{ "source": "list", "urls": ["/menu"], "eagerness": "moderate" }] }
     </script>
   </head>
   <body>

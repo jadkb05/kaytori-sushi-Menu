@@ -2,11 +2,11 @@
  * Ouverture de /carte. html.nfc-intro : fond émeraude seul ; .nfc-intro-go : séquence ; .nfc-intro-done : terminée.
  * Une seule signature dans la page : celle de l'en-tête, agrandie au centre puis rendue à sa place (principe FLIP).
  *
- *  100 –  800  ensō tracé au pinceau, éclat en tête de trait ; 260 – 760 l'idéogramme s'ouvre comme une goutte d'encre
- *  560 – 1080  KAYTÔRI, lettre à lettre
- * 1150 – 1800  la signature monte à sa place ; la lanterne descend et s'allume, sakura, bambous et vagues entrent
- * 1400 – 2150  le plateau se dévoile ; 1660 – 2200 « Sushi – Wok & Thaï », Casablanca
- * 1500 – 2250  les boutons, l'un après l'autre ; puis un seul reflet sur « Voir le menu »
+ *    0 –  380  ensō tracé au pinceau ; 80 – 380 l'idéogramme s'ouvre comme une goutte d'encre
+ *  220 –  550  KAYTÔRI, lettre à lettre
+ *  560 –  940  la signature monte à sa place ; lanterne, sakura, bambous et vagues entrent
+ *  640 – 1040  le plateau se dévoile ; 660 – 1190 les boutons, l'un après l'autre
+ *  820 – 1200  « Sushi – Wok & Thaï », Casablanca ; puis un seul reflet sur « Voir le menu »
  */
 .nfc-stage, .nfc-enso-eclat { display: none; }
 .nfc-intro .nfc-stage { display: block; position: fixed; inset: 0; z-index: 20; touch-action: none; cursor: pointer; }
@@ -20,24 +20,24 @@
 .nfc-intro-go {
   --voyage: cubic-bezier(0.65, 0, 0.14, 1);
 }
-.nfc-intro-go .nfc-stage { animation: nfc-passe 1.9s step-end both; }
-.nfc-intro-go .nfc-logo { animation: nfc-voyage 0.65s var(--voyage) 1.15s both; }
+.nfc-intro-go .nfc-stage { animation: nfc-passe 0.9s step-end both; }
+.nfc-intro-go .nfc-logo { animation: nfc-voyage 0.38s var(--voyage) 0.56s both; }
 .nfc-enso-trait { stroke-dasharray: 360 360; }
-.nfc-intro-go .nfc-enso-trait { animation: nfc-trait 0.7s cubic-bezier(0.5, 0.05, 0.2, 1) 0.1s both; }
-.nfc-intro-go .nfc-enso-eclat { animation: nfc-eclat 0.7s cubic-bezier(0.5, 0.05, 0.2, 1) 0.1s both, nfc-eclat-vie 0.76s linear 0.1s both; transform-box: view-box; transform-origin: 0 0; }
-.nfc-intro-go .nfc-glyphe { animation: nfc-goutte 0.5s cubic-bezier(0.3, 0.7, 0.2, 1) 0.26s both; }
-.nfc-intro-go .nfc-lettre { animation: nfc-lettre 0.42s cubic-bezier(0.16, 1, 0.3, 1) calc(0.56s + var(--i) * 22ms) both; }
+.nfc-intro-go .nfc-enso-trait { animation: nfc-trait 0.38s cubic-bezier(0.5, 0.05, 0.2, 1) 0s both; }
+.nfc-intro-go .nfc-enso-eclat { animation: nfc-eclat 0.38s cubic-bezier(0.5, 0.05, 0.2, 1) 0s both, nfc-eclat-vie 0.42s linear 0s both; transform-box: view-box; transform-origin: 0 0; }
+.nfc-intro-go .nfc-glyphe { animation: nfc-goutte 0.3s cubic-bezier(0.3, 0.7, 0.2, 1) 0.08s both; }
+.nfc-intro-go .nfc-lettre { animation: nfc-lettre 0.25s cubic-bezier(0.16, 1, 0.3, 1) calc(0.22s + var(--i) * 12ms) both; }
 
-.nfc-intro-go .nfc-lanterne { animation: nfc-descend 0.85s cubic-bezier(0.2, 0.9, 0.3, 1) 1.15s both; }
-.nfc-intro-go .nfc-lueur { animation: nfc-allume 0.9s ease-out 1.4s both; }
-.nfc-intro-go .nfc-sakura { animation: nfc-sakura 0.9s var(--ease) 1.2s both; }
-.nfc-intro-go :is(.nfc-bambou-droite, .nfc-bambou-haut) { animation: nfc-de-droite 0.8s var(--ease) 1.3s both; }
-.nfc-intro-go :is(.nfc-bambou-gauche, .nfc-bambou-bas) { animation: nfc-de-gauche 0.8s var(--ease) 1.3s both; }
-.nfc-intro-go .nfc-ondes { animation: nfc-fade 0.8s ease-out 1.35s both; }
-.nfc-intro-go .nfc-plateau { animation: nfc-plateau 0.75s var(--ease) 1.4s both; }
-.nfc-intro-go .nfc-rise { animation-duration: 0.45s; animation-delay: calc(1360ms + var(--step) * 60ms); }
-.nfc-intro-go .nfc-header .nfc-rise { animation-delay: calc(1660ms + var(--step) * 90ms); }
-.nfc-intro-go .nfc-gold::after, .nfc-intro-done .nfc-gold::after { animation-delay: 2.1s; }
+.nfc-intro-go .nfc-lanterne { animation: nfc-descend 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) 0.56s both; }
+.nfc-intro-go .nfc-lueur { animation: nfc-allume 0.5s ease-out 0.7s both; }
+.nfc-intro-go .nfc-sakura { animation: nfc-sakura 0.5s var(--ease) 0.58s both; }
+.nfc-intro-go :is(.nfc-bambou-droite, .nfc-bambou-haut) { animation: nfc-de-droite 0.45s var(--ease) 0.62s both; }
+.nfc-intro-go :is(.nfc-bambou-gauche, .nfc-bambou-bas) { animation: nfc-de-gauche 0.45s var(--ease) 0.62s both; }
+.nfc-intro-go .nfc-ondes { animation: nfc-fade 0.45s ease-out 0.66s both; }
+.nfc-intro-go .nfc-plateau { animation: nfc-plateau 0.4s var(--ease) 0.64s both; }
+.nfc-intro-go .nfc-rise { animation-duration: 0.3s; animation-delay: calc(600ms + var(--step) * 40ms); }
+.nfc-intro-go .nfc-header .nfc-rise { animation-delay: calc(820ms + var(--step) * 50ms); }
+.nfc-intro-go .nfc-gold::after, .nfc-intro-done .nfc-gold::after { animation-delay: 1.15s; }
 .nfc-intro-done .nfc-rise { animation: none; }
 
 /* Retour ou Avancer : la carte est là tout de suite, sans aucune entrée en scène. */

@@ -8,9 +8,6 @@ supprimer : les cartes distribuées ne fonctionneraient plus. Le contenu de la p
 | Je veux changer… | Fichier | Ensuite |
 |---|---|---|
 | Téléphone, WhatsApp, adresse, Instagram, Google Maps | `src/config/site.ts` | `npm run carte:assets` (fiche contact) |
-| Horaires de la semaine | `SITE.hours` dans `src/config/site.ts` (et le JSON-LD d'`index.html`) | rien : statut et tableau suivent |
-| Fermeture ou horaires exceptionnels, Ramadan | `src/config/exceptionalHours.ts` (exemples dans le fichier) | rien |
-| Lien d'avis Google | `REVIEW_URL` dans `src/carte/carteContent.ts` | rien |
 | Plateau, lanterne, sakura, bambous | `scripts/generate-carte-decor.py` (fond source en argument) | `python3 scripts/generate-carte-decor.py FOND.png` |
 | Logo doré, nom KAYTÔRI, ensō | `scripts/generate-carte-art.py` | `python3 scripts/generate-carte-art.py Cinzel.ttf` |
 | Textes, ordre des blocs | `src/carte/CartePage.tsx` | rien |
@@ -23,11 +20,9 @@ Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site
 ### Comment c'est fait
 
 - `CartePage.tsx` est rendu au build par `scripts/prerender.mjs`, comme les autres pages. React n'est **pas** envoyé au
-  téléphone : `src/carte/main.ts` (4 Ko) ajoute statut, partage, QR code et horaires dépliables. `vite.config.ts`
+  téléphone : `src/carte/main.ts` ne fait qu'activer la réaction au toucher. `vite.config.ts`
   (`inlineCarte`) place ce script et `carte.css` dans le HTML.
 - Les styles sont indépendants de Tailwind (préfixe `nfc-`) : modifier la carte ne change aucune autre page.
-- **Heure du Maroc** : UTC+0 toute l'année depuis le 20/09/2026 (base IANA). Elle est écrite dans `src/carte/hours.ts`, car un
-  téléphone pas à jour croit encore à UTC+1. Si la loi change, le test « heure légale de Casablanca » échoue (avec un Node à jour).
 - **Référencement** : `noindex, follow`, hors sitemap. Page utilitaire sans contenu propre : indexée, elle concurrencerait
   `/` et `/menu` sur « Kaytôri Sushi ». L'aperçu de partage (WhatsApp, Instagram) fonctionne quand même.
 - Aucun cookie, traceur, stockage ni service externe.
@@ -35,12 +30,14 @@ Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site
 ### Direction « Japanese Luxury » (M07)
 
 - Le premier écran reproduit la maquette du client (390 × 852). Toutes ses mesures sont en `calc(N * var(--u))` : même
-  composition de 320 à 430 px. Avis, formules, appel, partage, QR code et horaires suivent dessous.
+  composition de 320 à 430 px.
+  Toute la carte tient dans la hauteur visible (`--H`), sans défiler, à partir de 540 px. Avis, formules, appel, partage,
+  QR code à l'écran et horaires ont été retirés à la demande du client (dernière version complète : `ecd5672`).
 - « Voir le menu » ouvre `/menu` ; « Commander » ouvre le même menu sur les premiers plats (`ORDER_PATH`).
 - Le torii de la maquette est remplacé par l'idéogramme du logo officiel, doré.
 - État d'avant la refonte : tag Git `nfc-avant-m07` (05d45cd).
 
-### L'ouverture animée (2,4 s)
+### L'ouverture animée (1,3 s)
 
 L'ensō se trace, le logo s'ouvre, KAYTÔRI apparaît ; puis la signature monte à sa place pendant que la lanterne descend et
 s'allume, que le plateau se dévoile et que les boutons entrent l'un après l'autre. Il n'y a qu'**une seule signature** : celle de
@@ -51,7 +48,7 @@ l'en-tête, agrandie au centre puis rendue à sa place (principe FLIP), donc auc
 - Tous les liens de la carte s'ouvrent dans le même onglet : ne pas remettre `target="_blank"`, Retour n'y mènerait nulle part.
 - L'historique du navigateur n'est jamais modifié par cette page. Tests : `npm run test:browser -- carte-retour`.
 - Toucher l'écran passe à la transition. « Réduire les animations » activé sur le téléphone : pas d'ouverture.
-- Secours : sans JavaScript elle n'existe pas ; en cas de panne, elle est retirée au plus tard après 4,5 s.
+- Secours : sans JavaScript elle n'existe pas ; en cas de panne, elle est retirée au plus tard après 3 s.
 - La désactiver : `head: ""` pour `carte/index.html` dans `src/entry-server.tsx`.
 - `npm run dev` ne la montre pas (pas de prérendu) : utiliser `npm run build` puis `node scripts/serve-dist.mjs`.
 
@@ -102,12 +99,9 @@ en production et chaque carte testée, il protège contre une réécriture par u
 |---|---|---|
 | La carte ouvre /carte | ☐ | ☐ |
 | Commander en ligne → menu | ☐ | ☐ |
-| Laisser un avis → fenêtre Google (ne pas publier) | ☐ | ☐ |
 | Nous trouver → fiche Kaytôri Sushi | ☐ | ☐ |
-| Appeler → 05 20 02 68 24 (raccrocher) | ☐ | ☐ |
 | WhatsApp → conversation du restaurant (ne rien envoyer) | ☐ | ☐ |
 | Enregistrer le contact → logo, 3 numéros, accents corrects | ☐ | ☐ |
-| Partager → menu du téléphone | ☐ | ☐ |
 | QR code imprimé lu à 30 cm | ☐ | ☐ |
 
 ## 5. Imprimer le QR code
