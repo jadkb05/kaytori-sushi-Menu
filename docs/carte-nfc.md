@@ -31,9 +31,11 @@ Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site
 
 - Le premier écran reproduit la maquette du client (390 × 852). Toutes ses mesures sont en `calc(N * var(--u))` : même
   composition de 320 à 430 px.
-  Toute la carte tient dans la hauteur visible (`--H`), sans défiler, à partir de 540 px. Avis, formules, appel, partage,
+  Toute la carte tient dans la hauteur visible (`--H`), sans défiler, à partir de 540 px. Formules, appel, partage,
   QR code à l'écran et horaires ont été retirés à la demande du client (dernière version complète : `ecd5672`).
-- « Voir le menu » ouvre `/menu` ; « Commander » ouvre le même menu sur les premiers plats (`ORDER_PATH`).
+- « Voir le menu » ouvre le menu PDF du client sur Google Drive (`MENU_PDF_URL`), à garder partagé « Tous les utilisateurs
+  disposant du lien ». Pour changer de PDF sans toucher au site : Drive → *Gérer les versions*, le lien reste le même.
+- « Commander » ouvre `/menu` sur les premiers plats (`ORDER_PATH`). « Avis Google » : `REVIEW_URL`.
 - Le torii de la maquette est remplacé par l'idéogramme du logo officiel, doré.
 - État d'avant la refonte : tag Git `nfc-avant-m07` (05d45cd).
 

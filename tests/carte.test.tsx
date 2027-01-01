@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import jsQR from "jsqr";
 import { describe, expect, it } from "vitest";
 import { GLYPH, NAME } from "../src/carte/carteArt";
-import { CARTE_URL, ORDER_PATH, PLATTER } from "../src/carte/carteContent";
+import { CARTE_URL, MENU_PDF_URL, ORDER_PATH, PLATTER, REVIEW_URL } from "../src/carte/carteContent";
 import { INTRO_HEAD_SCRIPT, INTRO_START_SCRIPT } from "../src/carte/intro";
 import { qrSvg } from "../src/carte/qr";
 import { buildVcard } from "../src/carte/vcard";
@@ -72,7 +72,12 @@ describe("page prérendue", () => {
   const link = (href: string) => links.filter((a) => a.includes(`href="${href.replace(/&/g, "&amp;")}"`));
 
   it("destinations exactes ; « Voir le menu » et « Commander » distincts, ancre de commande présente au menu", () => {
-    expect(link("/menu")).toHaveLength(1);
+    expect(MENU_PDF_URL).toBe("https://drive.google.com/file/d/1GHjye7CGhn428AJlyGTgFg9v9QgeT7rw/view");
+    expect(REVIEW_URL).toBe("https://g.page/r/Cbf_Bl6hY2rUEBM/review");
+    expect(link(MENU_PDF_URL)).toHaveLength(1);
+    expect(link(REVIEW_URL)).toHaveLength(1);
+    expect(ORDER_PATH).toBe("/menu#menu-cat-starters");
+    expect(links).toHaveLength(7);
     expect(link(ORDER_PATH)).toHaveLength(1);
     const menu = menuForPage(getMenu(), "menu");
     expect(resolveMenuDeepLink(ORDER_PATH.split("#")[1], menu)).toBe(menu.categories[0]);

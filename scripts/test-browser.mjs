@@ -898,7 +898,7 @@ async function carteActions() {
   const { root } = await off.s("DOM.getDocument", { depth: -1 });
   const { nodeIds } = await off.s("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "main a" });
   const boxes = await Promise.all(nodeIds.map((nodeId) => off.s("DOM.getBoxModel", { nodeId }).then(() => true, () => false)));
-  check("carte sans JavaScript : les six boutons présents", boxes.length === 6 && boxes.every(Boolean), boxes);
+  check("carte sans JavaScript : les sept boutons présents", boxes.length === 7 && boxes.every(Boolean), boxes);
   await off.close();
   // Fichiers du QR code, imprimés : toujours publiés et lisibles.
   const p = await open("/carte");
@@ -916,7 +916,7 @@ async function carteActions() {
   await p.close();
 
   // Navigation réelle vers le menu, puis actualisation.
-  for (const [sel, path] of [[".nfc-gold", "/menu"], [".nfc-order", "/menu"]]) {
+  for (const [sel, path] of [[".nfc-order", "/menu"]]) {
     const n = await open("/carte");
     await n.s("Page.reload");
     await sleep(900);
@@ -1032,7 +1032,7 @@ async function carteBack() {
     }
     const length = await p.evaluate("history.length");
     await p.evaluate("__log.played=false"); // Avec BFCache, le même journal ressort au retour.
-    for (const [sel, path] of [[".nfc-gold", "/menu"], [".nfc-order", "/menu"]]) {
+    for (const [sel, path] of [[".nfc-order", "/menu"]]) {
       await p.click(q(sel));
       check(`${mode} : carte → ${path}, une seule entrée d'historique`, (await p.until(at(path))) && (await p.evaluate("history.length")) === length + 1);
       await sleep(400);

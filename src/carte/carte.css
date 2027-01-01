@@ -112,6 +112,19 @@ a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 /* Reflet doré : un seul passage. */
 .nfc-gold::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%); background: linear-gradient(105deg, transparent 36%, rgba(255, 252, 232, 0.72) 50%, transparent 64%); animation: nfc-sheen 0.8s ease-in-out 0.7s; }
 
+/* Variante A : tous les boutons en colonne, plus bas et plus rapprochés. */
+.nfc-actions-a { --bouton: 44px; --ecart: clamp(4px, var(--H) * 0.0235 - 12px, 7 * var(--u)); }
+.nfc-actions-a .nfc-capsule { font-size: calc(19 * var(--u)); }
+.nfc-actions-a .nfc-capsule .nfc-icon { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+.nfc-actions-a .nfc-capsule :is(.nfc-icon-book, .nfc-icon-scooter) { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+
+/* Variante B : deux grands boutons, puis deux colonnes ; icônes alignées d'une ligne à l'autre. */
+.nfc-actions-b { --bouton: clamp(44px, var(--H) * 0.0563, 46 * var(--u)); grid-template-columns: 1fr 1fr; }
+.nfc-actions-b > :is(:nth-child(1), :nth-child(2), .nfc-bas) { grid-column: 1 / -1; }
+.nfc-actions-b .nfc-capsule { font-size: calc(20 * var(--u)); }
+.nfc-actions-b > :nth-child(n + 3) .nfc-capsule { height: 44px; justify-content: flex-start; padding-left: calc(42 * var(--u)); font-size: calc(15.5 * var(--u)); }
+.nfc-actions-b > :nth-child(n + 3) .nfc-icon:not(.nfc-icon-contact) { left: calc(25.5 * var(--u)); width: calc(21 * var(--u)); height: calc(21 * var(--u)); }
+
 .nfc-save { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(9 * var(--u)); height: var(--bouton); font-size: calc(17 * var(--u)); white-space: nowrap; }
 .nfc-save .nfc-icon { width: calc(27 * var(--u)); height: calc(27 * var(--u)); }
 .nfc-save::before, .nfc-save::after { content: ""; position: absolute; top: 50%; width: calc(37 * var(--u)); height: 1px; background: linear-gradient(90deg, transparent, var(--or) 30%, var(--or)); }
