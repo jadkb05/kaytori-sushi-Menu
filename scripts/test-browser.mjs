@@ -886,9 +886,7 @@ async function carteLayout() {
     check(`carte ${w}×${h} : aucun débordement, chevauchement, texte coupé ni cible < 44 px`, issues.length === 0, issues);
     // Téléphone couché : seul cas où la carte défile.
     const fit = await p.evaluate(`[${q(".nfc-save")}.getBoundingClientRect().bottom,document.documentElement.scrollHeight,${q(".nfc-ville")}.getBoundingClientRect().bottom-${q(".nfc-gold")}.getBoundingClientRect().top]`);
-    // Écran très court : plateau plus petit, accepté avec la disposition en colonne choisie par le client (variante A).
-    const gap = h < 600 ? 65 : 90;
-    if (h > 500) check(`carte ${w}×${h} : toute la carte visible sans défiler, plateau dégagé`, fit[0] <= h && fit[1] <= h && fit[2] < -gap, fit);
+    if (h > 500) check(`carte ${w}×${h} : toute la carte visible sans défiler, plateau dégagé`, fit[0] <= h && fit[1] <= h && fit[2] < -90, fit);
     check(`carte ${w}×${h} : aucune erreur, décalage < 0,1`, p.errors.length === 0 && (await p.evaluate("window.__cls")) < 0.1, p.errors);
     await p.close();
   }
@@ -900,7 +898,7 @@ async function carteActions() {
   const { root } = await off.s("DOM.getDocument", { depth: -1 });
   const { nodeIds } = await off.s("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "main a" });
   const boxes = await Promise.all(nodeIds.map((nodeId) => off.s("DOM.getBoxModel", { nodeId }).then(() => true, () => false)));
-  check("carte sans JavaScript : les sept boutons présents", boxes.length === 7 && boxes.every(Boolean), boxes);
+  check("carte sans JavaScript : les six boutons présents", boxes.length === 6 && boxes.every(Boolean), boxes);
   await off.close();
   // Fichiers du QR code, imprimés : toujours publiés et lisibles.
   const p = await open("/carte");
@@ -918,7 +916,7 @@ async function carteActions() {
   await p.close();
 
   // Navigation réelle vers le menu, puis actualisation.
-  for (const [sel, path] of [[".nfc-order", "/menu"]]) {
+  for (const [sel, path] of [[".nfc-gold", "/menu"], [".nfc-order", "/menu"]]) {
     const n = await open("/carte");
     await n.s("Page.reload");
     await sleep(900);
@@ -1034,7 +1032,7 @@ async function carteBack() {
     }
     const length = await p.evaluate("history.length");
     await p.evaluate("__log.played=false"); // Avec BFCache, le même journal ressort au retour.
-    for (const [sel, path] of [[".nfc-order", "/menu"]]) {
+    for (const [sel, path] of [[".nfc-gold", "/menu"], [".nfc-order", "/menu"]]) {
       await p.click(q(sel));
       check(`${mode} : carte → ${path}, une seule entrée d'historique`, (await p.until(at(path))) && (await p.evaluate("history.length")) === length + 1);
       await sleep(400);

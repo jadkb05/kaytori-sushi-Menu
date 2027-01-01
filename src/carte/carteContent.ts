@@ -8,15 +8,9 @@ export const VCARD_PATH = "/carte/kaytori-sushi.vcf";
 export const QR_SVG_PATH = "/carte/kaytori-qr.svg";
 export const QR_PNG_PATH = "/carte/kaytori-qr.png";
 
-/** « Voir le menu » : menu complet en PDF, lien fourni par le client. Le fichier doit rester partagé « Tous les utilisateurs disposant du lien ». */
-export const MENU_PDF_URL = "https://drive.google.com/file/d/1GHjye7CGhn428AJlyGTgFg9v9QgeT7rw/view";
-
-/** « Avis Google » : ouvre directement le dépôt d'un avis sur la fiche du restaurant (lien fourni par le client). */
-export const REVIEW_URL = "https://g.page/r/Cbf_Bl6hY2rUEBM/review";
-
 /**
  * « Commander » : le menu, ouvert directement sur les premiers plats à ajouter au panier (ancre de section existante).
- * La commande part du panier, comme partout sur le site.
+ * « Voir le menu » ouvre la même page depuis le haut. La commande part du panier, comme partout sur le site.
  */
 export const ORDER_PATH = `${MENU_PATH}#menu-cat-starters`;
 
