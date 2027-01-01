@@ -15,12 +15,6 @@ export const MENU_PDF_URL = "https://drive.google.com/file/d/1GHjye7CGhn428AJlyG
 export const REVIEW_URL = "https://g.page/r/Cbf_Bl6hY2rUEBM/review";
 
 /**
- * Disposition des boutons, à choisir par le client : « a » tous les boutons en colonne ; « b » deux grands boutons, puis
- * une grille de deux colonnes. Se choisit au build : VITE_CARTE_BOUTONS=a npm run build.
- */
-export const BUTTONS: "a" | "b" = import.meta.env.VITE_CARTE_BOUTONS === "a" ? "a" : "b";
-
-/**
  * « Commander » : le menu, ouvert directement sur les premiers plats à ajouter au panier (ancre de section existante).
  * La commande part du panier, comme partout sur le site.
  */

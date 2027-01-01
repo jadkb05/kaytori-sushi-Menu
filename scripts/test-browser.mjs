@@ -886,7 +886,9 @@ async function carteLayout() {
     check(`carte ${w}×${h} : aucun débordement, chevauchement, texte coupé ni cible < 44 px`, issues.length === 0, issues);
     // Téléphone couché : seul cas où la carte défile.
     const fit = await p.evaluate(`[${q(".nfc-save")}.getBoundingClientRect().bottom,document.documentElement.scrollHeight,${q(".nfc-ville")}.getBoundingClientRect().bottom-${q(".nfc-gold")}.getBoundingClientRect().top]`);
-    if (h > 500) check(`carte ${w}×${h} : toute la carte visible sans défiler, plateau dégagé`, fit[0] <= h && fit[1] <= h && fit[2] < -90, fit);
+    // Écran très court : plateau plus petit, accepté avec la disposition en colonne choisie par le client (variante A).
+    const gap = h < 600 ? 65 : 90;
+    if (h > 500) check(`carte ${w}×${h} : toute la carte visible sans défiler, plateau dégagé`, fit[0] <= h && fit[1] <= h && fit[2] < -gap, fit);
     check(`carte ${w}×${h} : aucune erreur, décalage < 0,1`, p.errors.length === 0 && (await p.evaluate("window.__cls")) < 0.1, p.errors);
     await p.close();
   }

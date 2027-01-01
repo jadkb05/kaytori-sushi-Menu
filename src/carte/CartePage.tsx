@@ -3,7 +3,7 @@ import { SITE, whatsappHref } from "../config/site";
 import { CarteBrand, CarteDecor, CarteDefs, CarteWaves } from "./CarteDecor";
 import { CarteIcon } from "./CarteIcons";
 import { INTRO_START_SCRIPT } from "./intro";
-import { BUTTONS, MENU_PDF_URL, ORDER_PATH, PLATTER, REVIEW_URL, VCARD_PATH } from "./carteContent";
+import { MENU_PDF_URL, ORDER_PATH, PLATTER, REVIEW_URL, VCARD_PATH } from "./carteContent";
 
 /** Bloc de l'entrée en scène ; `step` : rang d'apparition. */
 const step = (n: number) => ({ "--step": n }) as CSSProperties;
@@ -50,14 +50,14 @@ export function CartePage() {
             <img src={PLATTER.src} srcSet={PLATTER.srcSet} width={PLATTER.width} height={PLATTER.height} sizes="(min-width: 430px) 430px, 100vw" alt="California rolls au saumon, œufs de poisson et sésame, servis sur une ardoise avec wasabi et gingembre" fetchPriority="high" />
           </div>
 
-          <nav aria-label="Accès rapides" className={`nfc-actions nfc-actions-${BUTTONS}`}>
+          <nav aria-label="Accès rapides" className="nfc-actions">
             <Capsule at={2} href={MENU_PDF_URL} icon="book" className="nfc-gold">Voir le menu</Capsule>
             <Capsule at={3} href={ORDER_PATH} icon="scooter" className="nfc-order">Commander</Capsule>
             <Capsule at={4} href={whatsappHref()} icon="whatsapp">WhatsApp</Capsule>
             <Capsule at={5} href={SITE.mapsUrl} icon="pin">Nous trouver</Capsule>
             <Capsule at={6} href={SITE.instagram} icon="instagram">Instagram</Capsule>
             <Capsule at={7} href={REVIEW_URL} icon="star" className="nfc-avis">Avis Google</Capsule>
-            <Rise at={8} className="nfc-bas">
+            <Rise at={8}>
               {/* Sans attribut download : iOS ouvre directement la fiche contact, Android télécharge puis propose Contacts. */}
               <a href={VCARD_PATH} className="nfc-save nfc-press" data-vcard>
                 <CarteIcon name="contact" />

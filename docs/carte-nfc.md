@@ -36,6 +36,7 @@ Un test échoue si la fiche contact ou le QR code ne correspondent plus à `site
 - « Voir le menu » ouvre le menu PDF du client sur Google Drive (`MENU_PDF_URL`), à garder partagé « Tous les utilisateurs
   disposant du lien ». Pour changer de PDF sans toucher au site : Drive → *Gérer les versions*, le lien reste le même.
 - « Commander » ouvre `/menu` sur les premiers plats (`ORDER_PATH`). « Avis Google » : `REVIEW_URL`.
+- Sept boutons en colonne, disposition choisie par le client le 2027-01-01 (variante A ; l'autre, en grille, est dans `210f486`).
 - Le torii de la maquette est remplacé par l'idéogramme du logo officiel, doré.
 - État d'avant la refonte : tag Git `nfc-avant-m07` (05d45cd).
 
